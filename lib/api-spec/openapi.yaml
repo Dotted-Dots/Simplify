@@ -3,20 +3,29 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: NexusLearn STEM learning platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: questions
+    description: AI-generated questions
+  - name: progress
+    description: User progress tracking
+  - name: boss
+    description: Monthly Boss Challenge
+  - name: leaderboard
+    description: Global leaderboard
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +33,252 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /questions/generate:
+    post:
+      operationId: generateQuestions
+      tags: [questions]
+      summary: Generate AI questions for a topic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateQuestionsBody"
+      responses:
+        "200":
+          description: Generated questions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateQuestionsResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /questions/hint:
+    post:
+      operationId: getHint
+      tags: [questions]
+      summary: Get a witty hint for a wrong answer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GetHintBody"
+      responses:
+        "200":
+          description: Hint response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HintResponse"
+
+  /progress:
+    get:
+      operationId: getUserProgress
+      tags: [progress]
+      summary: Get user progress summary
+      responses:
+        "200":
+          description: Progress summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgressSummary"
+    post:
+      operationId: recordAnswer
+      tags: [progress]
+      summary: Record a question answer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordAnswerBody"
+      responses:
+        "201":
+          description: Answer recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnswerRecord"
+
+  /progress/topics:
+    get:
+      operationId: getTopicHistory
+      tags: [progress]
+      summary: Get topic history with performance data
+      responses:
+        "200":
+          description: Topic history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TopicStat"
+
+  /progress/weak-spots:
+    get:
+      operationId: getWeakSpots
+      tags: [progress]
+      summary: Get topics where user struggled most
+      responses:
+        "200":
+          description: Weak spots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TopicStat"
+
+  /boss/generate:
+    post:
+      operationId: generateBossChallenge
+      tags: [boss]
+      summary: Generate a 10-question boss challenge from learned topics
+      responses:
+        "200":
+          description: Boss challenge questions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateQuestionsResponse"
+        "400":
+          description: Not enough topics studied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /boss/submit:
+    post:
+      operationId: submitBossChallenge
+      tags: [boss]
+      summary: Submit a completed boss challenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitBossBody"
+      responses:
+        "201":
+          description: Boss result saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BossResult"
+
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [leaderboard]
+      summary: Get global leaderboard
+      responses:
+        "200":
+          description: Leaderboard entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +289,344 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    RegisterBody:
+      type: object
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        weeklyTopic:
+          type: string
+      required:
+        - username
+        - email
+        - password
+        - weeklyTopic
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        weeklyTopic:
+          type: string
+        totalXp:
+          type: integer
+        level:
+          type: integer
+        streak:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - username
+        - email
+        - weeklyTopic
+        - totalXp
+        - level
+        - streak
+        - createdAt
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+      required:
+        - user
+        - token
+
+    Question:
+      type: object
+      properties:
+        id:
+          type: string
+        topic:
+          type: string
+        questionText:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctIndex:
+          type: integer
+        explanation:
+          type: string
+        difficulty:
+          type: integer
+      required:
+        - id
+        - topic
+        - questionText
+        - options
+        - correctIndex
+        - explanation
+        - difficulty
+
+    GenerateQuestionsBody:
+      type: object
+      properties:
+        topic:
+          type: string
+        level:
+          type: integer
+        count:
+          type: integer
+      required:
+        - topic
+
+    GenerateQuestionsResponse:
+      type: object
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        topic:
+          type: string
+        level:
+          type: integer
+      required:
+        - questions
+        - topic
+        - level
+
+    GetHintBody:
+      type: object
+      properties:
+        questionText:
+          type: string
+        topic:
+          type: string
+        selectedAnswer:
+          type: string
+      required:
+        - questionText
+        - topic
+        - selectedAnswer
+
+    HintResponse:
+      type: object
+      properties:
+        hint:
+          type: string
+      required:
+        - hint
+
+    RecordAnswerBody:
+      type: object
+      properties:
+        questionId:
+          type: string
+        topic:
+          type: string
+        correct:
+          type: boolean
+        timeMs:
+          type: integer
+        difficulty:
+          type: integer
+      required:
+        - questionId
+        - topic
+        - correct
+        - timeMs
+        - difficulty
+
+    AnswerRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        questionId:
+          type: string
+        topic:
+          type: string
+        correct:
+          type: boolean
+        xpEarned:
+          type: integer
+        newTotalXp:
+          type: integer
+        newLevel:
+          type: integer
+      required:
+        - id
+        - userId
+        - questionId
+        - topic
+        - correct
+        - xpEarned
+        - newTotalXp
+        - newLevel
+
+    TopicStat:
+      type: object
+      properties:
+        topic:
+          type: string
+        totalAnswered:
+          type: integer
+        correctAnswers:
+          type: integer
+        accuracy:
+          type: number
+        level:
+          type: integer
+        lastStudied:
+          type: string
+      required:
+        - topic
+        - totalAnswered
+        - correctAnswers
+        - accuracy
+        - level
+        - lastStudied
+
+    ProgressSummary:
+      type: object
+      properties:
+        totalXp:
+          type: integer
+        level:
+          type: integer
+        streak:
+          type: integer
+        topicsStudied:
+          type: integer
+        totalAnswered:
+          type: integer
+        correctAnswers:
+          type: integer
+        overallAccuracy:
+          type: number
+        recentTopics:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopicStat"
+      required:
+        - totalXp
+        - level
+        - streak
+        - topicsStudied
+        - totalAnswered
+        - correctAnswers
+        - overallAccuracy
+        - recentTopics
+
+    SubmitBossBody:
+      type: object
+      properties:
+        score:
+          type: integer
+        totalQuestions:
+          type: integer
+        timeMs:
+          type: integer
+        topics:
+          type: array
+          items:
+            type: string
+      required:
+        - score
+        - totalQuestions
+        - timeMs
+        - topics
+
+    BossResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        score:
+          type: integer
+        totalQuestions:
+          type: integer
+        percentage:
+          type: number
+        timeMs:
+          type: integer
+        xpEarned:
+          type: integer
+        rank:
+          type: integer
+        completedAt:
+          type: string
+      required:
+        - id
+        - userId
+        - score
+        - totalQuestions
+        - percentage
+        - timeMs
+        - xpEarned
+        - rank
+        - completedAt
+
+    LeaderboardEntry:
+      type: object
+      properties:
+        rank:
+          type: integer
+        userId:
+          type: integer
+        username:
+          type: string
+        score:
+          type: integer
+        percentage:
+          type: number
+        timeMs:
+          type: integer
+        completedAt:
+          type: string
+      required:
+        - rank
+        - userId
+        - username
+        - score
+        - percentage
+        - timeMs
+        - completedAt
