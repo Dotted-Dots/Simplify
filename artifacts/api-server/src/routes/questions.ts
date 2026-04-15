@@ -1,19 +1,9 @@
 import { Router, type IRouter } from "express";
-import { ai } from "@workspace/integrations-gemini-ai";
-import {
-  GenerateQuestionsBody,
-  GetHintBody,
-} from "@workspace/api-zod";
+import { groq, MODEL, SAFETY_GUARD } from "../lib/groq";
+import { GenerateQuestionsBody, GetHintBody } from "@workspace/api-zod";
 import { getUserFromRequest } from "./auth";
 
 const router: IRouter = Router();
-
-const SAFETY_GUARD = `You are an AI tutor for Year 10 students aged 14-16.
-IMPORTANT SAFETY RULES:
-- ALL content must be strictly educational and age-appropriate for 14-16 year olds
-- Never include violence, adult content, political bias, or anything inappropriate for school
-- Keep language clear and engaging but never offensive or confusing
-- Focus exclusively on STEM education`;
 
 router.post("/questions/generate", async (req, res): Promise<void> => {
   const user = await getUserFromRequest(req as Parameters<typeof getUserFromRequest>[0]);
@@ -30,11 +20,10 @@ router.post("/questions/generate", async (req, res): Promise<void> => {
 
   const { topic, level = 1, count = 5 } = parsed.data;
 
-  const levelDescription = level === 1
-    ? "foundational concepts"
-    : level === 2
-    ? "deeper understanding and common misconceptions"
-    : "advanced reasoning and cross-topic connections";
+  const levelDescription =
+    level === 1 ? "foundational concepts" :
+    level === 2 ? "deeper understanding and common misconceptions" :
+    "advanced reasoning and cross-topic connections";
 
   const prompt = `${SAFETY_GUARD}
 
@@ -48,7 +37,7 @@ CRITICAL RULES FOR QUESTIONS:
 - Make wrong answers plausible but subtly incorrect in an interesting way
 - The explanation should reveal WHY the correct answer makes sense, not just state it
 
-Return ONLY valid JSON in this exact format:
+Return ONLY valid JSON in this exact format, no other text:
 {
   "questions": [
     {
@@ -63,24 +52,21 @@ Return ONLY valid JSON in this exact format:
   ]
 }
 
-Replace the id suffix (0, 1, 2...) for each question sequentially.
-Generate exactly ${count} questions. No extra text, just JSON.`;
+Replace the id suffix (0, 1, 2...) for each question sequentially. Generate exactly ${count} questions.`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: { maxOutputTokens: 8192, responseMimeType: "application/json" },
+    const response = await groq.chat.completions.create({
+      model: MODEL,
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.8,
+      max_tokens: 4096,
+      response_format: { type: "json_object" },
     });
 
-    const raw = response.text ?? "{}";
+    const raw = response.choices[0]?.message?.content ?? "{}";
     const parsed2 = JSON.parse(raw);
 
-    res.json({
-      questions: parsed2.questions ?? [],
-      topic,
-      level,
-    });
+    res.json({ questions: parsed2.questions ?? [], topic, level });
   } catch (err) {
     req.log.error({ err }, "Error generating questions");
     res.status(500).json({ error: "Failed to generate questions" });
@@ -120,15 +106,16 @@ Give them a witty, encouraging hint that:
 Return ONLY valid JSON: {"hint": "your hint text here"}`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: { maxOutputTokens: 256, responseMimeType: "application/json" },
+    const response = await groq.chat.completions.create({
+      model: MODEL,
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.9,
+      max_tokens: 256,
+      response_format: { type: "json_object" },
     });
 
-    const raw = response.text ?? '{"hint": "Think again! Look at the key word in the question."}';
+    const raw = response.choices[0]?.message?.content ?? '{"hint": "Think again!"}';
     const parsed2 = JSON.parse(raw);
-
     res.json({ hint: parsed2.hint ?? "Think carefully about the core concept here!" });
   } catch (err) {
     req.log.error({ err }, "Error generating hint");

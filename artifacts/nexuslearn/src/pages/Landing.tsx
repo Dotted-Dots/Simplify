@@ -14,7 +14,7 @@ export default function Landing() {
     {
       icon: Zap,
       title: "AI-Powered Personalization",
-      description: "Gemini generates custom puzzles for YOUR topic, this week, at YOUR level.",
+      description: "Groq AI generates custom puzzles for YOUR topic, this week, at YOUR level.",
     },
     {
       icon: Trophy,
@@ -44,7 +44,7 @@ export default function Landing() {
           className="text-xl font-bold tracking-wider"
           style={{ color: "hsl(180 100% 50%)" }}
         >
-          NEXUSLEARN
+          SIMPLIFY
         </motion.div>
         <motion.div
           initial={{ opacity: 0, x: 20 }}
@@ -88,7 +88,7 @@ export default function Landing() {
               background: "hsl(270 100% 60% / 0.1)",
             }}
           >
-            YEAR 10 STEM LEARNING - REIMAGINED
+            THE ANTI-SPARX — STEM REIMAGINED
           </div>
 
           <h1 className="text-5xl sm:text-7xl font-black tracking-tight mb-6 leading-none">
