@@ -100,7 +100,7 @@ export default function Library() {
                   background: isCurrent ? `${color}12` : "rgba(255,255,255,0.04)",
                   border: isCurrent ? `1px solid ${color}40` : "1px solid rgba(255,255,255,0.07)",
                 }}
-                onClick={() => navigate("/study")}
+                onClick={() => navigate(`/study?topic=${encodeURIComponent(topic)}`)}
                 data-testid={`topic-card-${topic}`}
               >
                 <span className="text-xs font-medium block mb-1" style={{ color: `${color}` }}>{subject}</span>

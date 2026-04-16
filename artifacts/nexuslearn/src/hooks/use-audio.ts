@@ -1,5 +1,19 @@
 import { useCallback } from "react";
 
+function createReverb(ctx: AudioContext, duration = 1.4, decay = 0.6) {
+  const length = Math.floor(ctx.sampleRate * duration);
+  const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = impulse.getChannelData(ch);
+    for (let i = 0; i < length; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+    }
+  }
+  const conv = ctx.createConvolver();
+  conv.buffer = impulse;
+  return conv;
+}
+
 function playOrganicSound(type: "tink" | "thud" | "flick") {
   try {
     const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
@@ -7,78 +21,83 @@ function playOrganicSound(type: "tink" | "thud" | "flick") {
     const ctx = new AudioContext();
 
     if (type === "tink") {
-      // Futuristic "victory arpeggio" — 4-note rising sequence with shimmer
-      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
-      const delays = [0, 0.06, 0.12, 0.19];
+      // Futuristic reverb-drenched synth pad — two harmonics, slow attack, long shimmer
+      const reverb = createReverb(ctx, 1.8, 0.7);
+      const masterGain = ctx.createGain();
+      reverb.connect(masterGain);
+      masterGain.connect(ctx.destination);
 
-      notes.forEach((freq, i) => {
-        const t = ctx.currentTime + delays[i];
+      // Dry path (subtle direct signal)
+      const dryGain = ctx.createGain();
+      dryGain.gain.value = 0.08;
+      dryGain.connect(ctx.destination);
+
+      // Wet path into reverb
+      masterGain.gain.value = 0.18;
+
+      // Chord: perfect fifth (C5 + G5) → pure, open, futuristic
+      const frequencies = [523.25, 784.0, 392.0]; // C5, G5, G4
+      const delays     = [0,      0.04,  0.09];
+
+      frequencies.forEach((freq, idx) => {
+        const t = ctx.currentTime + delays[idx];
+
         const osc = ctx.createOscillator();
-        const osc2 = ctx.createOscillator(); // slight detune for shimmer
-        const gain = ctx.createGain();
-        const filter = ctx.createBiquadFilter();
+        const osc2 = ctx.createOscillator(); // sub-harmonic shimmer
+        const env = ctx.createGain();
+        const lpf = ctx.createBiquadFilter();
 
-        osc.connect(filter);
-        osc2.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-
-        filter.type = "lowpass";
-        filter.frequency.value = 4000 + i * 800;
-
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, t);
-        osc.frequency.setValueAtTime(freq * 1.003, t + 0.02); // micro-bend
-
-        osc2.type = "sine";
-        osc2.frequency.setValueAtTime(freq * 1.006, t); // detuned shimmer
-
-        const vol = i === notes.length - 1 ? 0.22 : 0.18;
-        gain.gain.setValueAtTime(0, t);
-        gain.gain.linearRampToValueAtTime(vol, t + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + (i === notes.length - 1 ? 0.55 : 0.22));
-
-        osc.start(t); osc.stop(t + 0.6);
-        osc2.start(t); osc2.stop(t + 0.6);
-      });
-
-      // Final chord "bloom" — all three top notes at once after arpeggio
-      [659.25, 783.99, 1046.5].forEach((freq, i) => {
-        const t = ctx.currentTime + 0.28;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(ctx.destination);
         osc.type = "sine";
         osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0, t);
-        gain.gain.linearRampToValueAtTime(0.07, t + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-        osc.start(t); osc.stop(t + 0.55);
+
+        osc2.type = "sine";
+        osc2.frequency.value = freq * 2.005; // octave + tiny detune → shimmer
+        osc2.detune.value = 6;
+
+        lpf.type = "lowpass";
+        lpf.frequency.value = 2200;
+        lpf.Q.value = 0.6;
+
+        osc.connect(lpf);
+        osc2.connect(lpf);
+        lpf.connect(env);
+        env.connect(reverb);
+        env.connect(dryGain);
+
+        // Slow attack, long smooth decay — pad feel
+        const vol = idx === 0 ? 0.32 : idx === 1 ? 0.22 : 0.14;
+        env.gain.setValueAtTime(0, t);
+        env.gain.linearRampToValueAtTime(vol, t + 0.09 + idx * 0.03);
+        env.gain.setValueAtTime(vol, t + 0.15 + idx * 0.02);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 1.4 + idx * 0.2);
+
+        osc.start(t);
+        osc.stop(t + 1.6);
+        osc2.start(t + 0.06);
+        osc2.stop(t + 1.6);
       });
 
-      // High shimmer sweep on top
-      const sweep = ctx.createOscillator();
-      const sweepGain = ctx.createGain();
-      const sweepFilter = ctx.createBiquadFilter();
-      sweep.connect(sweepFilter);
-      sweepFilter.connect(sweepGain);
-      sweepGain.connect(ctx.destination);
-      sweepFilter.type = "highpass";
-      sweepFilter.frequency.value = 3000;
-      sweep.type = "sine";
-      sweep.frequency.setValueAtTime(2093, ctx.currentTime + 0.18);
-      sweep.frequency.exponentialRampToValueAtTime(4186, ctx.currentTime + 0.45);
-      sweepGain.gain.setValueAtTime(0, ctx.currentTime + 0.18);
-      sweepGain.gain.linearRampToValueAtTime(0.09, ctx.currentTime + 0.24);
-      sweepGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
-      sweep.start(ctx.currentTime + 0.18);
-      sweep.stop(ctx.currentTime + 0.6);
+      // Very high ethereal shimmer on top (1-2 octaves up, filtered)
+      const shimmer = ctx.createOscillator();
+      const shimGain = ctx.createGain();
+      const shimFilter = ctx.createBiquadFilter();
+      shimmer.type = "sine";
+      shimmer.frequency.setValueAtTime(2093, ctx.currentTime + 0.1);
+      shimmer.frequency.linearRampToValueAtTime(2800, ctx.currentTime + 0.9);
+      shimFilter.type = "highpass";
+      shimFilter.frequency.value = 1800;
+      shimGain.gain.setValueAtTime(0, ctx.currentTime + 0.1);
+      shimGain.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 0.22);
+      shimGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.2);
+      shimmer.connect(shimFilter);
+      shimFilter.connect(shimGain);
+      shimGain.connect(reverb);
+      shimmer.start(ctx.currentTime + 0.1);
+      shimmer.stop(ctx.currentTime + 1.3);
 
-      setTimeout(() => ctx.close(), 800);
+      setTimeout(() => ctx.close(), 2800);
 
     } else if (type === "thud") {
-      // Muted 'thud' — low, very short, like a muted drum
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       const filter = ctx.createBiquadFilter();
@@ -98,8 +117,7 @@ function playOrganicSound(type: "tink" | "thud" | "flick") {
       setTimeout(() => ctx.close(), 400);
 
     } else if (type === "flick") {
-      // Paper-flick — brief broadband transient
-      const bufferSize = ctx.sampleRate * 0.04;
+      const bufferSize = Math.floor(ctx.sampleRate * 0.04);
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) {
@@ -119,7 +137,7 @@ function playOrganicSound(type: "tink" | "thud" | "flick") {
       source.start(ctx.currentTime);
       setTimeout(() => ctx.close(), 300);
     }
-  } catch (e) {
+  } catch {
     // Audio not available
   }
 }

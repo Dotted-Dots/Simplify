@@ -30,12 +30,19 @@ router.post("/questions/generate", async (req, res): Promise<void> => {
 Generate exactly ${count} Visual Logic Puzzle questions for Year 10 students studying: "${topic}"
 Difficulty level: ${level} (focus on ${levelDescription})
 
-CRITICAL RULES FOR QUESTIONS:
+QUESTION DESIGN RULES:
 - NEVER ask students to just calculate a number. Make them REASON and VISUALISE.
 - Questions should feel like detective puzzles or thought experiments
 - Use scenarios like: "Imagine you can see...", "A scientist notices...", "If you could zoom in...", "What would happen if..."
 - Make wrong answers plausible but subtly incorrect in an interesting way
 - The explanation should reveal WHY the correct answer makes sense, not just state it
+
+ACCURACY — THIS IS CRITICAL, DO NOT SKIP:
+Step 1: Write your question and all 4 options.
+Step 2: Determine which option is SCIENTIFICALLY CORRECT based on established Year 10 curriculum facts.
+Step 3: Set "correctIndex" to the array index (0, 1, 2, or 3) of that correct option.
+Step 4: VERIFY — re-read the option at your chosen correctIndex and confirm it is genuinely correct. If not, fix it before outputting.
+Common mistake to avoid: do NOT place a true statement as a distractor and then set correctIndex to a wrong option.
 
 Return ONLY valid JSON in this exact format, no other text:
 {
@@ -58,7 +65,7 @@ Replace the id suffix (0, 1, 2...) for each question sequentially. Generate exac
     const response = await groq.chat.completions.create({
       model: MODEL,
       messages: [{ role: "user", content: prompt }],
-      temperature: 0.8,
+      temperature: 0.4,
       max_tokens: 4096,
       response_format: { type: "json_object" },
     });

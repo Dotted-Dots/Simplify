@@ -1,10 +1,9 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
 import {
   useGetCurrentUser,
   useGenerateQuestions,
-  useGetHint,
   useRecordAnswer,
   getGetUserProgressQueryKey,
   getGetTopicHistoryQueryKey,
@@ -13,7 +12,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { isLoggedIn } from "@/lib/auth";
 import { useAudio } from "@/hooks/use-audio";
-import { ChevronRight, Home, Send } from "lucide-react";
+import { ChevronRight, Home, Send, HelpCircle } from "lucide-react";
 import { PipAvatar } from "@/components/Pip";
 
 type Question = {
@@ -48,9 +47,15 @@ export default function Study() {
   const queryClient = useQueryClient();
   const { playSound } = useAudio();
 
+  // Read topic from URL query param (set by Library page)
+  const urlTopic = useMemo(() => new URLSearchParams(window.location.search).get("topic"), []);
+
   useEffect(() => { if (!isLoggedIn()) navigate("/login"); }, [navigate]);
 
   const { data: user } = useGetCurrentUser({ query: { queryKey: getGetCurrentUserQueryKey() } });
+
+  const studyTopic = urlTopic || user?.weeklyTopic || "";
+
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [attempts, setAttempts] = useState(0);
@@ -66,7 +71,9 @@ export default function Study() {
   const [score, setScore] = useState(0);
   const [kpGained, setKpGained] = useState(0);
   const [done, setDone] = useState(false);
+  const [showWhy, setShowWhy] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
+  const generatedRef = useRef(false);
 
   const generateMutation = useGenerateQuestions({
     mutation: {
@@ -77,8 +84,6 @@ export default function Study() {
     },
   });
 
-  const hintMutation = useGetHint({ mutation: {} });
-
   const recordMutation = useRecordAnswer({
     mutation: {
       onSuccess(data) { setKpGained(p => p + data.xpEarned); },
@@ -86,10 +91,11 @@ export default function Study() {
   });
 
   useEffect(() => {
-    if (user?.weeklyTopic) {
-      generateMutation.mutate({ data: { topic: user.weeklyTopic, level: 1, count: 5 } });
+    if (studyTopic && !generatedRef.current) {
+      generatedRef.current = true;
+      generateMutation.mutate({ data: { topic: studyTopic, level: 1, count: 5 } });
     }
-  }, [user?.weeklyTopic]);
+  }, [studyTopic]);
 
   const current = questions[currentIdx];
 
@@ -107,13 +113,14 @@ export default function Study() {
       recordMutation.mutate({ data: { questionId: current.id, topic: current.topic, correct: true, timeMs, difficulty: current.difficulty } });
       setScore(s => s + 1);
       setPipMsg("Nice — you got it.");
+      // Trigger Pip happy dance
+      window.dispatchEvent(new CustomEvent("pip:celebrate"));
     } else {
       const newAttempts = attempts + 1;
       setAttempts(newAttempts);
       playSound("wrong");
 
       if (newAttempts >= 3) {
-        // Breakdown mode
         setAnswered(true);
         setCorrect(false);
         setBreakdownMode(true);
@@ -121,7 +128,6 @@ export default function Study() {
         recordMutation.mutate({ data: { questionId: current.id, topic: current.topic, correct: false, timeMs, difficulty: current.difficulty } });
         setPipMsg(null);
       } else {
-        // Socratic hint
         setPipLoading(true);
         const hint = await askPipSocratic(current.questionText, current.topic, current.options[idx], newAttempts);
         setPipLoading(false);
@@ -160,6 +166,7 @@ export default function Study() {
     setPipMsg(null);
     setPipReply(null);
     setAskInput("");
+    setShowWhy(false);
     startTimeRef.current = Date.now();
     if (currentIdx + 1 >= questions.length) {
       queryClient.invalidateQueries({ queryKey: getGetUserProgressQueryKey() });
@@ -171,14 +178,38 @@ export default function Study() {
     }
   }
 
+  function replayTopic() {
+    generatedRef.current = false;
+    setQuestions([]);
+    setCurrentIdx(0);
+    setScore(0);
+    setDone(false);
+    setKpGained(0);
+    setShowWhy(false);
+    generatedRef.current = true;
+    generateMutation.mutate({ data: { topic: studyTopic, level: 1, count: 5 } });
+  }
+
+  if (!studyTopic) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "#1A1A1B" }}>
+        <div className="text-center">
+          <p className="text-sm mb-4" style={{ color: "hsl(240 5% 50%)" }}>No topic selected.</p>
+          <button onClick={() => navigate("/library")} className="px-4 py-2 rounded-xl text-sm" style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(220 14% 80%)" }}>← Pick a topic</button>
+        </div>
+      </div>
+    );
+  }
+
   if (generateMutation.isPending || (questions.length === 0 && !generateMutation.isError)) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4" style={{ background: "#1A1A1B" }}>
         <motion.div animate={{ rotate: 360 }} transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
           className="w-8 h-8 rounded-full border-2 border-transparent"
-          style={{ borderTopColor: "hsl(191 85% 48%)", borderRightColor: "hsl(191 85% 55%)" }}
+          style={{ borderTopColor: "hsl(270 80% 70%)", borderRightColor: "hsl(191 85% 55%)" }}
         />
         <p className="text-xs tracking-widest" style={{ color: "hsl(240 5% 45%)" }}>GENERATING PUZZLES</p>
+        <p className="text-xs" style={{ color: "hsl(240 5% 35%)" }}>{studyTopic}</p>
       </div>
     );
   }
@@ -200,8 +231,8 @@ export default function Study() {
       <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "#1A1A1B" }}>
         <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-sm text-center">
           <div className="rounded-2xl p-8" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
-            <PipAvatar size={60} />
-            <div className="mt-4 text-4xl font-bold mb-1" style={{ color: pct >= 80 ? "hsl(191 85% 48%)" : pct >= 50 ? "hsl(191 85% 55%)" : "hsl(38 90% 58%)" }}>
+            <PipAvatar size={60} mode={pct >= 80 ? "happy" : "idle"} />
+            <div className="mt-4 text-4xl font-bold mb-1" style={{ color: pct >= 80 ? "hsl(191 85% 55%)" : pct >= 50 ? "hsl(38 90% 58%)" : "hsl(0 72% 58%)" }}>
               {pct}%
             </div>
             <p className="text-base font-medium mb-1" style={{ color: "hsl(220 14% 80%)" }}>{score} / {questions.length} correct</p>
@@ -213,10 +244,10 @@ export default function Study() {
                 +{kpGained} Knowledge Points
               </div>
             )}
+            <p className="text-xs mb-4" style={{ color: "hsl(240 5% 45%)" }}>{studyTopic}</p>
             <div className="flex gap-3 mt-2">
-              <button onClick={() => navigate("/dashboard")} className="flex-1 py-2.5 rounded-xl text-sm font-medium" style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(220 14% 70%)" }} data-testid="button-dashboard">Dashboard</button>
-              <button onClick={() => { setQuestions([]); setCurrentIdx(0); setScore(0); setDone(false); setKpGained(0); generateMutation.mutate({ data: { topic: user?.weeklyTopic ?? "", level: 1, count: 5 } }); }}
-                className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-elevate" style={{ background: "hsl(191 85% 48%)", color: "hsl(240 3% 8%)" }} data-testid="button-again">
+              <button onClick={() => navigate("/dashboard")} className="flex-1 py-2.5 rounded-xl text-sm font-medium" style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(220 14% 70%)" }}>Dashboard</button>
+              <button onClick={replayTopic} className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-elevate" style={{ background: "hsl(191 85% 48%)", color: "hsl(240 3% 8%)" }}>
                 Again
               </button>
             </div>
@@ -233,7 +264,7 @@ export default function Study() {
       {/* Progress bar */}
       <div className="h-0.5" style={{ background: "rgba(255,255,255,0.06)" }}>
         <motion.div animate={{ width: `${(currentIdx / questions.length) * 100}%` }} className="h-full"
-          style={{ background: "linear-gradient(90deg, hsl(158 60% 55%), hsl(191 85% 55%))" }} />
+          style={{ background: "linear-gradient(90deg, hsl(270 80% 70%), hsl(191 85% 55%))" }} />
       </div>
 
       {/* Top bar */}
@@ -274,17 +305,17 @@ export default function Study() {
             {/* Options */}
             <div className="space-y-3 mb-5">
               {current.options.map((opt, i) => {
-                const isCorrect = i === current.correctIndex;
+                const isCorrectOpt = i === current.correctIndex;
                 const isUsed = usedIndices.includes(i);
                 let bg = "rgba(255,255,255,0.04)";
                 let border = "rgba(255,255,255,0.07)";
                 let textColor = "hsl(220 14% 80%)";
 
-                if (answered && isCorrect) { bg = "rgba(20,178,220,0.1)"; border = "rgba(20,178,220,0.4)"; textColor = "hsl(191 85% 60%)"; }
-                else if (isUsed && !isCorrect) { bg = "rgba(239,68,68,0.07)"; border = "rgba(239,68,68,0.25)"; textColor = "hsl(0 72% 62%)"; }
+                if (answered && isCorrectOpt) { bg = "rgba(20,178,220,0.1)"; border = "rgba(20,178,220,0.4)"; textColor = "hsl(191 85% 60%)"; }
+                else if (isUsed && !isCorrectOpt) { bg = "rgba(239,68,68,0.07)"; border = "rgba(239,68,68,0.25)"; textColor = "hsl(0 72% 62%)"; }
                 else if (answered && !isUsed) { bg = "rgba(255,255,255,0.02)"; textColor = "hsl(240 5% 38%)"; }
 
-                const disabled = answered || (isUsed && !isCorrect);
+                const disabled = answered || (isUsed && !isCorrectOpt);
 
                 return (
                   <motion.button
@@ -314,14 +345,14 @@ export default function Study() {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 8 }}
-                  className="rounded-2xl p-4 mb-4 flex gap-3"
+                  className="rounded-2xl p-4 mb-3 flex gap-3"
                   style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
                 >
-                  <div className="shrink-0 mt-0.5"><PipAvatar size={32} /></div>
+                  <div className="shrink-0 mt-0.5"><PipAvatar size={32} mode={correct ? "happy" : "idle"} /></div>
                   <div className="flex-1">
                     {pipLoading && (
                       <motion.div animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1, repeat: Infinity }} className="flex gap-1 mt-2">
-                        {[0,1,2].map(i => <div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: "hsl(191 85% 48%)" }} />)}
+                        {[0,1,2].map(i => <div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: "hsl(270 80% 70%)" }} />)}
                       </motion.div>
                     )}
                     {pipMsg && !pipLoading && (
@@ -336,6 +367,51 @@ export default function Study() {
                       </div>
                     )}
                   </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* "Why?" button — appears after correct answer */}
+            <AnimatePresence>
+              {answered && correct && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="mb-3"
+                >
+                  <button
+                    onClick={() => setShowWhy(w => !w)}
+                    className="flex items-center gap-2 text-xs font-medium px-3 py-2 rounded-xl transition-all"
+                    style={{
+                      background: showWhy ? "rgba(168,85,247,0.15)" : "rgba(255,255,255,0.04)",
+                      border: `1px solid ${showWhy ? "rgba(168,85,247,0.35)" : "rgba(255,255,255,0.08)"}`,
+                      color: showWhy ? "hsl(270 80% 75%)" : "hsl(240 5% 55%)",
+                    }}
+                    data-testid="button-why"
+                  >
+                    <HelpCircle size={13} />
+                    Why does this work?
+                  </button>
+
+                  <AnimatePresence>
+                    {showWhy && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="mt-2 overflow-hidden"
+                      >
+                        <div
+                          className="rounded-xl p-3 flex gap-2.5 text-xs leading-relaxed"
+                          style={{ background: "rgba(168,85,247,0.07)", border: "1px solid rgba(168,85,247,0.18)", color: "hsl(220 14% 75%)" }}
+                        >
+                          <PipAvatar size={24} mode="happy" />
+                          <span>{current.explanation}</span>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -360,7 +436,7 @@ export default function Study() {
                   data-testid="ask-pip-input"
                 />
                 <button onClick={handleAskPip} disabled={!askInput.trim() || askLoading} className="disabled:opacity-30">
-                  <Send size={13} style={{ color: "hsl(191 85% 48%)" }} />
+                  <Send size={13} style={{ color: "hsl(270 80% 70%)" }} />
                 </button>
               </motion.div>
             )}
