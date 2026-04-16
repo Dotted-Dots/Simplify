@@ -4,12 +4,11 @@ import { useLocation } from "wouter";
 import { useRegister } from "@workspace/api-client-react";
 import { setToken } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
-import { Sparkles } from "lucide-react";
 
-const TOPIC_SUGGESTIONS = [
-  "Ionic Bonding", "Algebra & Quadratics", "Forces & Newton's Laws",
-  "Cell Division", "Trigonometry", "Waves & Electromagnetic Spectrum",
-  "Genetic Inheritance", "Simultaneous Equations", "Electricity & Circuits",
+const TOPIC_CHIPS = [
+  "Ionic Bonding", "Quadratics", "Forces & Newton", "Cell Division",
+  "Trigonometry", "Waves & EM Spectrum", "Genetics", "Electricity",
+  "Menstruation Cycle", "Circuits",
 ];
 
 export default function Register() {
@@ -22,16 +21,9 @@ export default function Register() {
 
   const registerMutation = useRegister({
     mutation: {
-      onSuccess(data) {
-        setToken(data.token);
-        navigate("/study");
-      },
+      onSuccess(data) { setToken(data.token); navigate("/dashboard"); },
       onError(err: any) {
-        toast({
-          title: "Registration failed",
-          description: err?.data?.error ?? "Something went wrong.",
-          variant: "destructive",
-        });
+        toast({ title: "Registration failed", description: err?.data?.error ?? "Something went wrong.", variant: "destructive" });
       },
     },
   });
@@ -39,119 +31,83 @@ export default function Register() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!weeklyTopic.trim()) {
-      toast({ title: "Enter your topic", description: "Tell us what you're studying this week!", variant: "destructive" });
+      toast({ title: "Choose your topic", description: "Tell Pip what you're studying this week.", variant: "destructive" });
       return;
     }
     registerMutation.mutate({ data: { username, email, password, weeklyTopic } });
   }
 
+  const inputStyle = {
+    background: "rgba(255,255,255,0.06)",
+    border: "1px solid rgba(255,255,255,0.08)",
+    color: "hsl(220 14% 88%)",
+  };
+
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-10">
+    <div className="min-h-screen flex items-center justify-center px-4 py-10" style={{ background: "#1A1A1B" }}>
       <div
         className="fixed inset-0 pointer-events-none"
-        style={{
-          backgroundImage: `radial-gradient(ellipse at 30% 30%, hsl(180 100% 50% / 0.07) 0%, transparent 60%),
-            radial-gradient(ellipse at 70% 70%, hsl(270 100% 60% / 0.07) 0%, transparent 60%)`,
-        }}
+        style={{ background: "radial-gradient(ellipse 60% 50% at 50% 0%, rgba(95,218,160,0.05) 0%, transparent 70%)" }}
       />
-
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
+        initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="relative w-full max-w-md"
+        className="w-full max-w-sm relative"
       >
-        <div className="rounded-2xl border border-border p-8" style={{ background: "hsl(240 10% 6%)" }}>
-          <div className="text-center mb-8">
-            <button
-              onClick={() => navigate("/")}
-              className="text-xl font-black tracking-wider mb-2 block mx-auto"
-              style={{ color: "hsl(180 100% 50%)" }}
-            >
-              SIMPLIFY
-            </button>
-            <h1 className="text-2xl font-bold mb-1">Create your account</h1>
-            <p className="text-muted-foreground text-sm">Your STEM journey starts now</p>
-          </div>
+        <div className="text-center mb-8">
+          <button onClick={() => navigate("/")} className="logo-script text-3xl mb-2 block mx-auto" style={{ color: "hsl(158 60% 62%)" }}>
+            Simplify
+          </button>
+          <p className="text-sm" style={{ color: "hsl(240 5% 50%)" }}>Create your account — it takes 30 seconds.</p>
+        </div>
 
+        <div
+          className="rounded-2xl p-7"
+          style={{ background: "rgba(255,255,255,0.04)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 16px 48px rgba(0,0,0,0.4)" }}
+        >
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1.5 text-muted-foreground">Username</label>
-              <input
-                type="text"
-                value={username}
-                onChange={e => setUsername(e.target.value)}
-                required
-                className="w-full rounded-lg px-4 py-3 text-sm border border-border bg-muted focus:outline-none focus:border-primary transition-colors"
-                style={{ color: "hsl(0 0% 98%)" }}
-                placeholder="CyberScientist42"
-                data-testid="input-username"
-              />
+              <label className="block text-xs font-medium mb-1.5" style={{ color: "hsl(240 5% 55%)" }}>Username</label>
+              <input type="text" value={username} onChange={e => setUsername(e.target.value)} required className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} placeholder="CuriousScientist" data-testid="input-username" />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1.5 text-muted-foreground">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
-                className="w-full rounded-lg px-4 py-3 text-sm border border-border bg-muted focus:outline-none focus:border-primary transition-colors"
-                style={{ color: "hsl(0 0% 98%)" }}
-                placeholder="you@school.ac.uk"
-                data-testid="input-email"
-              />
+              <label className="block text-xs font-medium mb-1.5" style={{ color: "hsl(240 5% 55%)" }}>Email</label>
+              <input type="email" value={email} onChange={e => setEmail(e.target.value)} required className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} placeholder="you@school.ac.uk" data-testid="input-email" />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1.5 text-muted-foreground">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                minLength={6}
-                className="w-full rounded-lg px-4 py-3 text-sm border border-border bg-muted focus:outline-none focus:border-primary transition-colors"
-                style={{ color: "hsl(0 0% 98%)" }}
-                placeholder="••••••••"
-                data-testid="input-password"
-              />
+              <label className="block text-xs font-medium mb-1.5" style={{ color: "hsl(240 5% 55%)" }}>Password</label>
+              <input type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} placeholder="••••••••" data-testid="input-password" />
             </div>
 
-            {/* Key onboarding question */}
-            <div
-              className="rounded-xl p-4 border"
-              style={{ borderColor: "hsl(180 100% 50% / 0.4)", background: "hsl(180 100% 50% / 0.05)" }}
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <Sparkles size={16} style={{ color: "hsl(180 100% 50%)" }} />
-                <label className="text-sm font-bold" style={{ color: "hsl(180 100% 50%)" }}>
-                  What are you studying this week?
-                </label>
-              </div>
+            {/* Topic */}
+            <div>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: "hsl(158 60% 60%)" }}>
+                What are you studying this week?
+              </label>
               <input
                 type="text"
                 value={weeklyTopic}
                 onChange={e => setWeeklyTopic(e.target.value)}
                 required
-                className="w-full rounded-lg px-4 py-3 text-sm border border-border bg-muted focus:outline-none focus:border-primary transition-colors mb-3"
-                style={{ color: "hsl(0 0% 98%)" }}
-                placeholder="e.g. Ionic Bonding, Quadratics, Forces..."
+                className="w-full rounded-xl px-4 py-3 text-sm outline-none mb-2.5"
+                style={inputStyle}
+                placeholder="e.g. Ionic Bonding, Quadratics..."
                 data-testid="input-weekly-topic"
               />
               <div className="flex flex-wrap gap-1.5">
-                {TOPIC_SUGGESTIONS.map(s => (
+                {TOPIC_CHIPS.map(t => (
                   <button
-                    key={s}
+                    key={t}
                     type="button"
-                    onClick={() => setWeeklyTopic(s)}
-                    className="text-xs px-2.5 py-1 rounded-full border border-border hover:border-primary transition-colors"
-                    style={weeklyTopic === s ? {
-                      background: "hsl(180 100% 50%)",
-                      color: "hsl(240 10% 4%)",
-                      borderColor: "hsl(180 100% 50%)",
-                    } : {}}
-                    data-testid={`button-topic-${s.replace(/\s+/g, "-").toLowerCase()}`}
+                    onClick={() => setWeeklyTopic(t)}
+                    className="text-xs px-2.5 py-1 rounded-full transition-all"
+                    style={weeklyTopic === t
+                      ? { background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }
+                      : { background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(240 5% 55%)" }}
+                    data-testid={`chip-topic-${t}`}
                   >
-                    {s}
+                    {t}
                   </button>
                 ))}
               </div>
@@ -160,30 +116,21 @@ export default function Register() {
             <button
               type="submit"
               disabled={registerMutation.isPending}
-              className="w-full py-3 rounded-lg font-bold text-sm transition-all hover:scale-[1.02] disabled:opacity-50 disabled:scale-100"
-              style={{
-                background: "linear-gradient(135deg, hsl(270 100% 60%), hsl(270 100% 48%))",
-                color: "white",
-                boxShadow: "0 0 24px hsl(270 100% 60% / 0.4)",
-              }}
+              className="w-full py-3 rounded-xl font-semibold text-sm btn-elevate disabled:opacity-50 mt-1"
+              style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }}
               data-testid="button-submit"
             >
-              {registerMutation.isPending ? "Creating account..." : "Start Learning"}
+              {registerMutation.isPending ? "Creating account..." : "Start learning"}
             </button>
           </form>
-
-          <p className="text-center text-sm text-muted-foreground mt-6">
-            Already have an account?{" "}
-            <button
-              onClick={() => navigate("/login")}
-              className="font-semibold hover:underline"
-              style={{ color: "hsl(180 100% 50%)" }}
-              data-testid="link-login"
-            >
-              Log in
-            </button>
-          </p>
         </div>
+
+        <p className="text-center text-sm mt-5" style={{ color: "hsl(240 5% 50%)" }}>
+          Have an account?{" "}
+          <button onClick={() => navigate("/login")} className="font-medium hover:underline" style={{ color: "hsl(158 60% 62%)" }} data-testid="link-login">
+            Sign in
+          </button>
+        </p>
       </motion.div>
     </div>
   );

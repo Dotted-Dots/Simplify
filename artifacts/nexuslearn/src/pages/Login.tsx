@@ -4,7 +4,6 @@ import { useLocation } from "wouter";
 import { useLogin } from "@workspace/api-client-react";
 import { setToken } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
-import { Zap } from "lucide-react";
 
 export default function Login() {
   const [, navigate] = useLocation();
@@ -14,16 +13,9 @@ export default function Login() {
 
   const loginMutation = useLogin({
     mutation: {
-      onSuccess(data) {
-        setToken(data.token);
-        navigate("/dashboard");
-      },
+      onSuccess(data) { setToken(data.token); navigate("/dashboard"); },
       onError(err: any) {
-        toast({
-          title: "Login failed",
-          description: err?.data?.error ?? "Invalid email or password.",
-          variant: "destructive",
-        });
+        toast({ title: "Sign in failed", description: err?.data?.error ?? "Invalid email or password.", variant: "destructive" });
       },
     },
   });
@@ -34,61 +26,69 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+    <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "#1A1A1B" }}>
       <div
         className="fixed inset-0 pointer-events-none"
-        style={{
-          backgroundImage: `radial-gradient(ellipse at 60% 20%, hsl(270 100% 60% / 0.08) 0%, transparent 60%),
-            radial-gradient(ellipse at 20% 80%, hsl(180 100% 50% / 0.06) 0%, transparent 60%)`,
-        }}
+        style={{ background: "radial-gradient(ellipse 60% 50% at 50% 0%, rgba(95,218,160,0.05) 0%, transparent 70%)" }}
       />
-
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
+        initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="relative w-full max-w-md"
+        className="w-full max-w-sm relative"
       >
-        <div
-          className="rounded-2xl border border-border p-8"
-          style={{ background: "hsl(240 10% 6%)" }}
-        >
-          <div className="text-center mb-8">
-            <button
-              onClick={() => navigate("/")}
-              className="text-xl font-black tracking-wider mb-2 block mx-auto"
-              style={{ color: "hsl(180 100% 50%)" }}
-              data-testid="text-logo"
-            >
-              SIMPLIFY
-            </button>
-            <h1 className="text-2xl font-bold mb-1">Welcome back</h1>
-            <p className="text-muted-foreground text-sm">Ready to level up?</p>
-          </div>
+        <div className="text-center mb-8">
+          <button
+            onClick={() => navigate("/")}
+            className="logo-script text-3xl mb-2 block mx-auto"
+            style={{ color: "hsl(158 60% 62%)" }}
+          >
+            Simplify
+          </button>
+          <p className="text-sm" style={{ color: "hsl(240 5% 50%)" }}>Good to see you back.</p>
+        </div>
 
+        <div
+          className="rounded-2xl p-7"
+          style={{
+            background: "rgba(255,255,255,0.04)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+            border: "1px solid rgba(255,255,255,0.08)",
+            boxShadow: "0 16px 48px rgba(0,0,0,0.4)",
+          }}
+        >
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1.5 text-muted-foreground">Email</label>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: "hsl(240 5% 55%)" }}>Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required
-                className="w-full rounded-lg px-4 py-3 text-sm border border-border bg-muted focus:outline-none focus:border-primary transition-colors"
-                style={{ color: "hsl(0 0% 98%)" }}
+                className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all"
+                style={{
+                  background: "rgba(255,255,255,0.06)",
+                  border: "1px solid rgba(255,255,255,0.08)",
+                  color: "hsl(220 14% 88%)",
+                }}
                 placeholder="you@school.ac.uk"
                 data-testid="input-email"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1.5 text-muted-foreground">Password</label>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: "hsl(240 5% 55%)" }}>Password</label>
               <input
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
-                className="w-full rounded-lg px-4 py-3 text-sm border border-border bg-muted focus:outline-none focus:border-primary transition-colors"
-                style={{ color: "hsl(0 0% 98%)" }}
+                className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all"
+                style={{
+                  background: "rgba(255,255,255,0.06)",
+                  border: "1px solid rgba(255,255,255,0.08)",
+                  color: "hsl(220 14% 88%)",
+                }}
                 placeholder="••••••••"
                 data-testid="input-password"
               />
@@ -97,31 +97,26 @@ export default function Login() {
             <button
               type="submit"
               disabled={loginMutation.isPending}
-              className="w-full py-3 rounded-lg font-bold text-sm transition-all hover:scale-[1.02] disabled:opacity-50 disabled:scale-100 flex items-center justify-center gap-2"
-              style={{
-                background: "linear-gradient(135deg, hsl(180 100% 50%), hsl(180 100% 38%))",
-                color: "hsl(240 10% 4%)",
-                boxShadow: "0 0 24px hsl(180 100% 50% / 0.35)",
-              }}
+              className="w-full py-3 rounded-xl font-semibold text-sm btn-elevate transition-all disabled:opacity-50 mt-2"
+              style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }}
               data-testid="button-submit"
             >
-              <Zap size={16} />
-              {loginMutation.isPending ? "Logging in..." : "Enter the Arena"}
+              {loginMutation.isPending ? "Signing in..." : "Sign in"}
             </button>
           </form>
-
-          <p className="text-center text-sm text-muted-foreground mt-6">
-            No account?{" "}
-            <button
-              onClick={() => navigate("/register")}
-              className="font-semibold hover:underline"
-              style={{ color: "hsl(180 100% 50%)" }}
-              data-testid="link-register"
-            >
-              Sign up free
-            </button>
-          </p>
         </div>
+
+        <p className="text-center text-sm mt-5" style={{ color: "hsl(240 5% 50%)" }}>
+          No account?{" "}
+          <button
+            onClick={() => navigate("/register")}
+            className="font-medium hover:underline transition-all"
+            style={{ color: "hsl(158 60% 62%)" }}
+            data-testid="link-register"
+          >
+            Create one
+          </button>
+        </p>
       </motion.div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
 import {
@@ -12,67 +12,94 @@ import {
   getGetWeakSpotsQueryKey,
 } from "@workspace/api-client-react";
 import { clearToken, isLoggedIn } from "@/lib/auth";
-import { Zap, Trophy, Flame, BookOpen, Target, LogOut } from "lucide-react";
+import BottomNav from "@/components/BottomNav";
+import { LogOut, ChevronDown, ChevronUp } from "lucide-react";
 
-function XpBar({ xp, level }: { xp: number; level: number }) {
+function KPBar({ kp, level }: { kp: number; level: number }) {
   const xpForLevel = (l: number) => l * l * 100;
-  const current = xp - xpForLevel(level - 1);
+  const current = kp - xpForLevel(level - 1);
   const needed = xpForLevel(level) - xpForLevel(level - 1);
   const pct = Math.min(100, Math.round((current / needed) * 100));
-
   return (
     <div>
-      <div className="flex justify-between text-xs text-muted-foreground mb-1.5">
+      <div className="flex justify-between text-xs mb-1.5" style={{ color: "hsl(240 5% 50%)" }}>
         <span>Level {level}</span>
-        <span>{current} / {needed} XP</span>
+        <span>{current} / {needed} KP</span>
       </div>
-      <div className="h-2 rounded-full bg-muted overflow-hidden">
+      <div className="h-1.5 rounded-full" style={{ background: "rgba(255,255,255,0.06)" }}>
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${pct}%` }}
-          transition={{ duration: 1, ease: "easeOut" }}
+          transition={{ duration: 1.2, ease: "easeOut" }}
           className="h-full rounded-full"
-          style={{ background: "linear-gradient(90deg, hsl(180 100% 50%), hsl(270 100% 60%))" }}
+          style={{ background: "linear-gradient(90deg, hsl(158 60% 55%), hsl(191 85% 58%))" }}
         />
       </div>
     </div>
   );
 }
 
+function ModuleCard({ topic, accuracy, level, totalAnswered, correctAnswers, onStudy }: {
+  topic: string; accuracy: number; level: number; totalAnswered: number; correctAnswers: number; onStudy: () => void;
+}) {
+  const pct = Math.round(accuracy * 100);
+  const barColor = pct >= 80 ? "hsl(158 60% 55%)" : pct >= 50 ? "hsl(191 85% 55%)" : "hsl(38 90% 58%)";
+  return (
+    <motion.div
+      whileHover={{ y: -2 }}
+      onClick={onStudy}
+      className="rounded-2xl p-5 cursor-pointer transition-all"
+      style={{
+        background: "rgba(255,255,255,0.04)",
+        border: "1px solid rgba(255,255,255,0.07)",
+        boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
+      }}
+      data-testid="module-card"
+    >
+      <div className="flex items-start justify-between mb-4">
+        <div>
+          <p className="font-semibold text-sm mb-0.5" style={{ color: "hsl(220 14% 85%)" }}>{topic}</p>
+          <p className="text-xs" style={{ color: "hsl(240 5% 45%)" }}>Level {level} · {totalAnswered} questions</p>
+        </div>
+        <span
+          className="text-xs font-semibold px-2 py-0.5 rounded-full"
+          style={{ background: `${barColor}18`, color: barColor }}
+        >
+          {pct}%
+        </span>
+      </div>
+      <div className="h-1 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.06)" }}>
+        <motion.div
+          initial={{ width: 0 }}
+          animate={{ width: `${pct}%` }}
+          transition={{ duration: 1, ease: "easeOut" }}
+          className="h-full rounded-full"
+          style={{ background: barColor, boxShadow: `0 0 8px ${barColor}60` }}
+        />
+      </div>
+    </motion.div>
+  );
+}
+
 export default function Dashboard() {
   const [, navigate] = useLocation();
+  const [showStats, setShowStats] = useState(false);
 
-  useEffect(() => {
-    if (!isLoggedIn()) navigate("/login");
-  }, [navigate]);
+  useEffect(() => { if (!isLoggedIn()) navigate("/login"); }, [navigate]);
 
-  const { data: user, isLoading: userLoading } = useGetCurrentUser({
-    query: { queryKey: getGetCurrentUserQueryKey() },
-  });
-  const { data: progress } = useGetUserProgress({
-    query: { queryKey: getGetUserProgressQueryKey() },
-  });
-  const { data: topics } = useGetTopicHistory({
-    query: { queryKey: getGetTopicHistoryQueryKey() },
-  });
-  const { data: weakSpots } = useGetWeakSpots({
-    query: { queryKey: getGetWeakSpotsQueryKey() },
-  });
+  const { data: user, isLoading } = useGetCurrentUser({ query: { queryKey: getGetCurrentUserQueryKey() } });
+  const { data: progress } = useGetUserProgress({ query: { queryKey: getGetUserProgressQueryKey() } });
+  const { data: topics } = useGetTopicHistory({ query: { queryKey: getGetTopicHistoryQueryKey() } });
+  const { data: weakSpots } = useGetWeakSpots({ query: { queryKey: getGetWeakSpotsQueryKey() } });
 
-  function handleLogout() {
-    clearToken();
-    navigate("/");
-  }
+  function handleLogout() { clearToken(); navigate("/"); }
 
-  if (userLoading) {
+  if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <motion.div
-          animate={{ opacity: [0.4, 1, 0.4] }}
-          transition={{ duration: 1.5, repeat: Infinity }}
-          className="text-primary font-bold tracking-widest text-sm"
-        >
-          LOADING...
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "#1A1A1B" }}>
+        <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1.5, repeat: Infinity }}
+          className="text-xs tracking-widest font-medium" style={{ color: "hsl(158 60% 58%)" }}>
+          LOADING
         </motion.div>
       </div>
     );
@@ -81,193 +108,153 @@ export default function Dashboard() {
   const accuracyPct = progress ? Math.round(progress.overallAccuracy * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div
-        className="fixed inset-0 pointer-events-none"
-        style={{
-          backgroundImage: `radial-gradient(ellipse at 80% 10%, hsl(270 100% 60% / 0.06) 0%, transparent 50%),
-            radial-gradient(ellipse at 10% 90%, hsl(180 100% 50% / 0.05) 0%, transparent 50%)`,
-        }}
-      />
+    <div className="min-h-screen pb-20" style={{ background: "#1A1A1B" }}>
+      <div className="fixed inset-0 pointer-events-none" style={{
+        background: "radial-gradient(ellipse 70% 40% at 50% -5%, rgba(95,218,160,0.04) 0%, transparent 60%)",
+      }} />
 
-      {/* Nav */}
-      <nav className="sticky top-0 z-20 border-b border-border backdrop-blur-sm" style={{ background: "hsl(240 10% 4% / 0.9)" }}>
-        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-          <span className="text-lg font-black tracking-wider" style={{ color: "hsl(180 100% 50%)" }}>SIMPLIFY</span>
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => navigate("/leaderboard")}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
-              data-testid="link-leaderboard"
-            >
-              <Trophy size={15} /> Leaderboard
-            </button>
-            <button
-              onClick={handleLogout}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
-              data-testid="button-logout"
-            >
-              <LogOut size={15} /> Logout
+      {/* Header */}
+      <header className="sticky top-0 z-20 px-5 pt-6 pb-4" style={{ background: "rgba(26,26,27,0.85)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <p className="text-xs font-medium mb-0.5" style={{ color: "hsl(240 5% 45%)" }}>
+              {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+            </p>
+            <h1 className="text-xl font-semibold" style={{ color: "hsl(220 14% 88%)" }}>
+              Hey, <span style={{ color: "hsl(158 60% 62%)" }}>{user?.username}</span>
+            </h1>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-xs" style={{ color: "hsl(240 5% 45%)" }}>Knowledge Points</p>
+              <p className="text-sm font-bold" style={{ color: "hsl(158 60% 60%)" }}>{user?.totalXp?.toLocaleString() ?? "0"}</p>
+            </div>
+            <button onClick={handleLogout} className="p-2 rounded-lg transition-all" style={{ color: "hsl(240 5% 45%)" }} data-testid="button-logout">
+              <LogOut size={16} />
             </button>
           </div>
         </div>
-      </nav>
+        <KPBar kp={user?.totalXp ?? 0} level={user?.level ?? 1} />
+      </header>
 
-      <div className="max-w-5xl mx-auto px-6 py-8 relative z-10">
-        {/* Hero stats */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
-          <h1 className="text-3xl font-black mb-1">
-            Hey, <span style={{ color: "hsl(180 100% 50%)" }}>{user?.username}</span>
-          </h1>
-          <p className="text-muted-foreground text-sm mb-6">Studying: <span className="text-foreground font-semibold">{user?.weeklyTopic}</span></p>
-          <XpBar xp={user?.totalXp ?? 0} level={user?.level ?? 1} />
-        </motion.div>
+      <div className="px-5 pt-5 relative z-10 space-y-5">
 
-        {/* Stat cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-          {[
-            { icon: Zap, label: "Total XP", value: user?.totalXp?.toLocaleString() ?? "0", color: "hsl(180 100% 50%)" },
-            { icon: Flame, label: "Streak", value: `${user?.streak ?? 0} days`, color: "hsl(30 100% 55%)" },
-            { icon: BookOpen, label: "Topics", value: progress?.topicsStudied ?? 0, color: "hsl(270 100% 60%)" },
-            { icon: Target, label: "Accuracy", value: `${accuracyPct}%`, color: "hsl(140 70% 50%)" },
-          ].map((stat, i) => (
-            <motion.div
-              key={stat.label}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.08 }}
-              className="rounded-xl border border-border p-4"
-              style={{ background: "hsl(240 10% 6%)" }}
-            >
-              <stat.icon size={18} style={{ color: stat.color }} className="mb-2" />
-              <div className="text-2xl font-black" style={{ color: stat.color }}>{stat.value}</div>
-              <div className="text-xs text-muted-foreground mt-0.5">{stat.label}</div>
-            </motion.div>
-          ))}
-        </div>
+        {/* Focus session CTA */}
+        <motion.button
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => navigate("/study")}
+          className="w-full rounded-2xl p-5 text-left btn-elevate"
+          style={{
+            background: "linear-gradient(135deg, hsl(158 55% 22%), hsl(191 70% 20%))",
+            border: "1px solid rgba(95,218,160,0.2)",
+          }}
+          data-testid="button-focus-session"
+        >
+          <p className="text-xs font-medium mb-1" style={{ color: "hsl(158 60% 62%)", letterSpacing: "0.08em" }}>READY?</p>
+          <p className="text-lg font-semibold" style={{ color: "hsl(220 14% 90%)" }}>Begin Focus Session</p>
+          <p className="text-sm mt-1" style={{ color: "hsl(240 5% 55%)" }}>
+            {user?.weeklyTopic ? `5 AI puzzles · ${user.weeklyTopic}` : "5 AI-generated puzzles on your topic"}
+          </p>
+        </motion.button>
 
-        {/* Action buttons */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-          <motion.button
-            initial={{ opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2 }}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => navigate("/study")}
-            className="rounded-xl p-6 text-left border border-transparent"
-            style={{
-              background: "linear-gradient(135deg, hsl(180 100% 50% / 0.15), hsl(180 100% 50% / 0.05))",
-              borderColor: "hsl(180 100% 50% / 0.3)",
-              boxShadow: "0 0 30px hsl(180 100% 50% / 0.1)",
-            }}
-            data-testid="button-study"
-          >
-            <Zap size={24} className="mb-3" style={{ color: "hsl(180 100% 50%)" }} />
-            <h3 className="font-black text-lg mb-1" style={{ color: "hsl(180 100% 50%)" }}>Study Now</h3>
-            <p className="text-sm text-muted-foreground">5 AI puzzles on {user?.weeklyTopic ?? "your topic"}</p>
-          </motion.button>
-
-          <motion.button
-            initial={{ opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.25 }}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => navigate("/boss")}
-            className="rounded-xl p-6 text-left border border-transparent"
-            style={{
-              background: "linear-gradient(135deg, hsl(270 100% 60% / 0.15), hsl(270 100% 60% / 0.05))",
-              borderColor: "hsl(270 100% 60% / 0.3)",
-              boxShadow: "0 0 30px hsl(270 100% 60% / 0.1)",
-            }}
-            data-testid="button-boss"
-          >
-            <Trophy size={24} className="mb-3" style={{ color: "hsl(270 100% 60%)" }} />
-            <h3 className="font-black text-lg mb-1" style={{ color: "hsl(270 100% 60%)" }}>Boss Challenge</h3>
-            <p className="text-sm text-muted-foreground">10 questions, 3 minutes, global ranking</p>
-          </motion.button>
-        </div>
-
-        {/* Topic skill tree */}
+        {/* Module cards */}
         {topics && topics.length > 0 && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mb-8">
-            <h2 className="text-lg font-black mb-4 tracking-wide">Your Skill Tree</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {topics.map((t, i) => {
-                const pct = Math.round(t.accuracy * 100);
-                const color = pct >= 80 ? "hsl(140 70% 50%)" : pct >= 50 ? "hsl(180 100% 50%)" : "hsl(30 100% 55%)";
-                return (
-                  <motion.div
-                    key={t.topic}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.3 + i * 0.06 }}
-                    className="rounded-xl border border-border p-4"
-                    style={{ background: "hsl(240 10% 6%)" }}
-                    data-testid={`card-topic-${i}`}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-semibold text-sm truncate pr-2">{t.topic}</span>
-                      <span className="text-xs font-bold shrink-0" style={{ color }}>Lv.{t.level}</span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-muted overflow-hidden mb-1.5">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${pct}%` }}
-                        transition={{ duration: 0.8, delay: 0.4 + i * 0.06 }}
-                        className="h-full rounded-full"
-                        style={{ background: color }}
-                      />
-                    </div>
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>{t.correctAnswers}/{t.totalAnswered} correct</span>
-                      <span style={{ color }}>{pct}%</span>
-                    </div>
-                  </motion.div>
-                );
-              })}
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}>
+            <h2 className="text-xs font-semibold tracking-widest mb-3" style={{ color: "hsl(240 5% 45%)" }}>YOUR MODULES</h2>
+            <div className="space-y-3">
+              {topics.map((t, i) => (
+                <motion.div
+                  key={t.topic}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.15 + i * 0.06 }}
+                >
+                  <ModuleCard
+                    topic={t.topic}
+                    accuracy={t.accuracy}
+                    level={t.level}
+                    totalAnswered={t.totalAnswered}
+                    correctAnswers={t.correctAnswers}
+                    onStudy={() => navigate("/study")}
+                  />
+                </motion.div>
+              ))}
             </div>
           </motion.div>
         )}
 
+        {/* Detailed stats toggle */}
+        {progress && (
+          <div>
+            <button
+              onClick={() => setShowStats(s => !s)}
+              className="w-full flex items-center justify-between py-3 text-sm transition-all"
+              style={{ color: "hsl(240 5% 50%)" }}
+              data-testid="button-toggle-stats"
+            >
+              <span className="text-xs font-semibold tracking-widest">DETAILED PROGRESS</span>
+              {showStats ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
+
+            {showStats && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="grid grid-cols-2 gap-3 pb-2"
+              >
+                {[
+                  { label: "Overall Accuracy", value: `${accuracyPct}%` },
+                  { label: "Topics Studied", value: progress.topicsStudied },
+                  { label: "Streak", value: `${user?.streak ?? 0} days` },
+                  { label: "Sessions", value: progress.totalAnswered ?? 0 },
+                ].map(s => (
+                  <div
+                    key={s.label}
+                    className="rounded-xl p-4"
+                    style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}
+                  >
+                    <p className="text-xl font-bold mb-0.5" style={{ color: "hsl(220 14% 85%)" }}>{s.value}</p>
+                    <p className="text-xs" style={{ color: "hsl(240 5% 45%)" }}>{s.label}</p>
+                  </div>
+                ))}
+              </motion.div>
+            )}
+          </div>
+        )}
+
         {/* Weak spots */}
         {weakSpots && weakSpots.length > 0 && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}>
-            <h2 className="text-lg font-black mb-4 tracking-wide">
-              <span style={{ color: "hsl(30 100% 55%)" }}>Weak Spots</span> — AI will level these up
-            </h2>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
+            <h2 className="text-xs font-semibold tracking-widest mb-3" style={{ color: "hsl(240 5% 45%)" }}>NEEDS WORK</h2>
             <div className="flex flex-wrap gap-2">
               {weakSpots.map(w => (
                 <span
                   key={w.topic}
-                  className="text-xs px-3 py-1.5 rounded-full border"
-                  style={{
-                    borderColor: "hsl(30 100% 55% / 0.4)",
-                    background: "hsl(30 100% 55% / 0.08)",
-                    color: "hsl(30 100% 65%)",
-                  }}
-                  data-testid={`badge-weak-${w.topic}`}
+                  className="text-xs px-3 py-1.5 rounded-full"
+                  style={{ background: "rgba(251,146,60,0.08)", border: "1px solid rgba(251,146,60,0.2)", color: "hsl(38 90% 65%)" }}
                 >
-                  {w.topic} — {Math.round(w.accuracy * 100)}%
+                  {w.topic} · {Math.round(w.accuracy * 100)}%
                 </span>
               ))}
             </div>
           </motion.div>
         )}
 
-        {topics?.length === 0 && !userLoading && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="text-center py-16 text-muted-foreground"
-          >
-            <BookOpen size={40} className="mx-auto mb-4 opacity-30" />
-            <p className="font-semibold mb-2">No topics studied yet</p>
-            <p className="text-sm">Hit Study Now to generate your first AI puzzles!</p>
-          </motion.div>
+        {/* Empty state */}
+        {topics?.length === 0 && !isLoading && (
+          <div className="text-center py-16">
+            <p className="text-sm font-medium mb-2" style={{ color: "hsl(220 14% 60%)" }}>No sessions yet</p>
+            <p className="text-xs" style={{ color: "hsl(240 5% 40%)" }}>Hit Begin Focus Session to get started.</p>
+          </div>
         )}
       </div>
+
+      <BottomNav />
     </div>
   );
 }

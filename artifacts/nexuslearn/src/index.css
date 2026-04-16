@@ -50,52 +50,50 @@
 }
 
 :root {
-  --button-outline: rgba(0,0,0, .10);
-  --badge-outline: rgba(0,0,0, .05);
+  --button-outline: rgba(255,255,255, .06);
+  --badge-outline: rgba(255,255,255, .04);
+  --elevate-1: rgba(255,255,255, .03);
+  --elevate-2: rgba(255,255,255, .06);
 
-  --opaque-button-border-intensity: -8; 
+  /* Nordic Dark — Matte Charcoal */
+  --background: 240 3% 11%;
+  --foreground: 220 14% 90%;
 
-  --elevate-1: rgba(0,0,0, .03);
-  --elevate-2: rgba(0,0,0, .08);
+  --border: 240 4% 18%;
 
-  --background: 240 10% 4%;
-  --foreground: 0 0% 98%;
+  --card: 240 4% 13%;
+  --card-foreground: 220 14% 90%;
+  --card-border: 240 4% 20%;
 
-  --border: 240 10% 15%;
+  --popover: 240 4% 13%;
+  --popover-foreground: 220 14% 90%;
+  --popover-border: 240 4% 20%;
 
-  --card: 240 10% 6%;
-  --card-foreground: 0 0% 98%;
-  --card-border: 240 10% 15%;
+  /* Mint — primary */
+  --primary: 158 60% 60%;
+  --primary-foreground: 240 3% 8%;
 
-  --popover: 240 10% 6%;
-  --popover-foreground: 0 0% 98%;
-  --popover-border: 240 10% 15%;
+  /* Electric Blue — secondary */
+  --secondary: 191 85% 55%;
+  --secondary-foreground: 240 3% 8%;
 
-  --primary: 180 100% 50%;
-  --primary-foreground: 240 10% 4%;
+  --muted: 240 4% 17%;
+  --muted-foreground: 240 5% 55%;
 
-  --secondary: 270 100% 60%;
-  --secondary-foreground: 0 0% 98%;
+  --accent: 158 60% 60%;
+  --accent-foreground: 240 3% 8%;
 
-  --muted: 240 10% 12%;
-  --muted-foreground: 240 5% 65%;
-
-  --accent: 180 100% 50%;
-  --accent-foreground: 240 10% 4%;
-
-  --destructive: 0 84% 60%;
+  --destructive: 0 72% 58%;
   --destructive-foreground: 0 0% 98%;
 
-  --input: 240 10% 20%;
-  --ring: 180 100% 50%;
+  --input: 240 4% 20%;
+  --ring: 158 60% 60%;
 
-  --app-font-sans: 'Space Mono', 'JetBrains Mono', monospace;
-  --app-font-serif: Georgia, serif;
-  --app-font-mono: 'Space Mono', 'JetBrains Mono', monospace;
-  --radius: .5rem;
+  --app-font-sans: 'Inter', system-ui, sans-serif;
+  --app-font-serif: 'Dancing Script', cursive;
+  --app-font-mono: 'JetBrains Mono', monospace;
+  --radius: 0.75rem;
 
-  --sidebar-primary: 240 10% 8%;
-  --sidebar-accent: 240 10% 15%;
   --primary-border: hsl(var(--primary));
   --secondary-border: hsl(var(--secondary));
   --muted-border: hsl(var(--muted));
@@ -103,37 +101,46 @@
   --destructive-border: hsl(var(--destructive));
 }
 
-.dark {
-  --background: 240 10% 4%;
-  --foreground: 0 0% 98%;
+/* Glassmorphism utility */
+.glass {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
 
-  --border: 240 10% 15%;
+.glass-light {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
 
-  --card: 240 10% 6%;
-  --card-foreground: 0 0% 98%;
-  --card-border: 240 10% 15%;
+/* Elevation button */
+.btn-elevate {
+  box-shadow:
+    0 1px 0 rgba(255,255,255,0.12) inset,
+    0 4px 16px rgba(0,0,0,0.4),
+    0 1px 4px rgba(0,0,0,0.3);
+}
+.btn-elevate:hover {
+  box-shadow:
+    0 1px 0 rgba(255,255,255,0.16) inset,
+    0 6px 24px rgba(0,0,0,0.5),
+    0 2px 6px rgba(0,0,0,0.35);
+}
+.btn-elevate:active {
+  box-shadow:
+    0 0 0 rgba(255,255,255,0) inset,
+    0 2px 8px rgba(0,0,0,0.3);
+  transform: translateY(1px);
+}
 
-  --popover: 240 10% 6%;
-  --popover-foreground: 0 0% 98%;
-  --popover-border: 240 10% 15%;
-
-  --primary: 180 100% 50%;
-  --primary-foreground: 240 10% 4%;
-
-  --secondary: 270 100% 60%;
-  --secondary-foreground: 0 0% 98%;
-
-  --muted: 240 10% 12%;
-  --muted-foreground: 240 5% 65%;
-
-  --accent: 180 100% 50%;
-  --accent-foreground: 240 10% 4%;
-
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 98%;
-
-  --input: 240 10% 20%;
-  --ring: 180 100% 50%;
+/* Script logo */
+.logo-script {
+  font-family: 'Dancing Script', cursive;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 @layer base {
@@ -142,11 +149,19 @@
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground;
-    background-image: 
-      linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
-    background-size: 40px 40px;
-    background-attachment: fixed;
+    @apply antialiased bg-background text-foreground;
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: #1A1A1B;
+    min-height: 100vh;
+  }
+
+  /* Smooth page fade */
+  #root {
+    animation: pageFadeIn 0.3s ease;
+  }
+
+  @keyframes pageFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
   }
 }

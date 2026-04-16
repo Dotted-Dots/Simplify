@@ -1,200 +1,187 @@
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
-import { Zap, Brain, Trophy, Shield } from "lucide-react";
+
+const FEATURES = [
+  {
+    title: "Socratic Puzzles",
+    desc: "Pip never gives you the answer. He asks the right questions until you crack it yourself.",
+    icon: "🧩",
+  },
+  {
+    title: "Visual Diagrams",
+    desc: "Interactive diagrams for Biology, Physics, and Chemistry. Drag, explore, and understand.",
+    icon: "🔬",
+  },
+  {
+    title: "Mastery Sprints",
+    desc: "10-question timed sprints across your studied topics. Real global rankings.",
+    icon: "⚡",
+  },
+  {
+    title: "Pip — Your Companion",
+    desc: "An AI buddy who tracks your weak spots and drops witty hints when you're stuck.",
+    icon: "🪨",
+  },
+];
 
 export default function Landing() {
   const [, navigate] = useLocation();
 
-  const features = [
-    {
-      icon: Brain,
-      title: "Visual Logic Puzzles",
-      description: "Not boring calc problems. Think like a detective, reason like a scientist.",
-    },
-    {
-      icon: Zap,
-      title: "AI-Powered Personalization",
-      description: "Groq AI generates custom puzzles for YOUR topic, this week, at YOUR level.",
-    },
-    {
-      icon: Trophy,
-      title: "Boss Challenges",
-      description: "Monthly 10-question sprints with global leaderboards. Compete for the top.",
-    },
-    {
-      icon: Shield,
-      title: "Mastery Tracking",
-      description: "The AI remembers your weak spots and levels them up until you're unstoppable.",
-    },
-  ];
-
   return (
-    <div className="min-h-screen bg-background text-foreground overflow-hidden">
-      {/* Grid background overlay */}
-      <div className="fixed inset-0 pointer-events-none" style={{
-        backgroundImage: `linear-gradient(rgba(0,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,255,0.03) 1px, transparent 1px)`,
-        backgroundSize: "40px 40px",
-      }} />
+    <div className="min-h-screen text-foreground overflow-hidden" style={{ background: "#1A1A1B" }}>
+      {/* Subtle ambient radial */}
+      <div
+        className="fixed inset-0 pointer-events-none"
+        style={{
+          background: "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(95,218,160,0.06) 0%, transparent 70%)",
+        }}
+      />
 
       {/* Nav */}
-      <nav className="relative z-10 flex items-center justify-between px-8 py-5 border-b border-border">
+      <nav className="relative z-10 flex items-center justify-between px-8 py-5">
         <motion.div
-          initial={{ opacity: 0, x: -20 }}
+          initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
-          className="text-xl font-bold tracking-wider"
-          style={{ color: "hsl(180 100% 50%)" }}
+          transition={{ duration: 0.4 }}
+          className="logo-script text-3xl"
+          style={{ color: "hsl(158 60% 62%)" }}
         >
-          SIMPLIFY
+          Simplify
         </motion.div>
         <motion.div
-          initial={{ opacity: 0, x: 20 }}
+          initial={{ opacity: 0, x: 16 }}
           animate={{ opacity: 1, x: 0 }}
-          className="flex gap-4"
+          transition={{ duration: 0.4 }}
+          className="flex gap-3"
         >
           <button
             onClick={() => navigate("/login")}
-            className="px-5 py-2 text-sm border border-border rounded hover:border-primary transition-colors"
+            className="px-4 py-2 text-sm rounded-lg transition-all"
+            style={{ color: "hsl(240 5% 60%)", border: "1px solid rgba(255,255,255,0.08)" }}
             data-testid="button-login"
           >
-            Login
+            Sign in
           </button>
           <button
             onClick={() => navigate("/register")}
-            className="px-5 py-2 text-sm rounded font-semibold transition-all"
-            style={{
-              background: "hsl(180 100% 50%)",
-              color: "hsl(240 10% 4%)",
-              boxShadow: "0 0 20px hsl(180 100% 50% / 0.5)",
-            }}
+            className="px-5 py-2 text-sm rounded-lg font-semibold btn-elevate transition-all"
+            style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }}
             data-testid="button-get-started"
           >
-            Get Started
+            Get started
           </button>
         </motion.div>
       </nav>
 
       {/* Hero */}
-      <section className="relative z-10 flex flex-col items-center text-center px-8 pt-24 pb-20">
+      <section className="relative z-10 flex flex-col items-center text-center px-8 pt-20 pb-24">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: 0.6, delay: 0.1 }}
+          className="max-w-3xl"
         >
           <div
-            className="inline-block text-xs font-bold tracking-widest px-4 py-1 rounded-full mb-6 border"
+            className="inline-block text-xs font-medium tracking-widest px-4 py-1.5 rounded-full mb-8"
             style={{
-              color: "hsl(270 100% 70%)",
-              borderColor: "hsl(270 100% 60% / 0.4)",
-              background: "hsl(270 100% 60% / 0.1)",
+              background: "rgba(95,218,160,0.08)",
+              border: "1px solid rgba(95,218,160,0.2)",
+              color: "hsl(158 60% 62%)",
+              letterSpacing: "0.12em",
             }}
           >
-            THE ANTI-SPARX — STEM REIMAGINED
+            THE ANTI-SPARX — BUILT FOR YEAR 10
           </div>
 
-          <h1 className="text-5xl sm:text-7xl font-black tracking-tight mb-6 leading-none">
-            STEM Learning<br />
-            <span style={{
-              background: "linear-gradient(90deg, hsl(180 100% 50%), hsl(270 100% 60%))",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-            }}>
-              That Hits Different
+          <h1
+            className="text-5xl sm:text-6xl font-bold tracking-tight mb-6 leading-[1.1]"
+            style={{ color: "hsl(220 14% 90%)" }}
+          >
+            STEM learning that
+            <br />
+            <span
+              className="logo-script"
+              style={{
+                fontSize: "1.15em",
+                background: "linear-gradient(135deg, hsl(158 60% 62%), hsl(191 85% 60%))",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+              }}
+            >
+              actually makes sense
             </span>
           </h1>
 
-          <p className="text-lg text-muted-foreground max-w-2xl mb-10 leading-relaxed">
-            Visual logic puzzles. AI that knows your weak spots. Boss challenges with real rankings.
-            This isn't homework. This is the arena.
+          <p className="text-base sm:text-lg leading-relaxed mb-10" style={{ color: "hsl(240 5% 55%)", maxWidth: "500px", margin: "0 auto 2.5rem" }}>
+            Visual logic puzzles. A Socratic AI companion called Pip.
+            Mastery sprints with real rankings. This is what revision should feel like.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <button
               onClick={() => navigate("/register")}
-              className="px-8 py-4 rounded-lg font-bold text-lg transition-all hover:scale-105"
-              style={{
-                background: "linear-gradient(135deg, hsl(180 100% 50%), hsl(180 100% 40%))",
-                color: "hsl(240 10% 4%)",
-                boxShadow: "0 0 40px hsl(180 100% 50% / 0.4)",
-              }}
+              className="px-8 py-3.5 rounded-xl font-semibold text-base btn-elevate transition-all"
+              style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }}
               data-testid="button-hero-cta"
             >
-              Enter the Arena
+              Begin your journey
             </button>
             <button
               onClick={() => navigate("/login")}
-              className="px-8 py-4 rounded-lg font-bold text-lg border border-border hover:border-primary transition-colors"
+              className="px-8 py-3.5 rounded-xl font-medium text-base transition-all"
+              style={{
+                background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(255,255,255,0.08)",
+                color: "hsl(220 14% 70%)",
+              }}
               data-testid="button-hero-login"
             >
-              Already have an account?
+              Already have an account
             </button>
           </div>
         </motion.div>
-
-        {/* Floating orbs */}
-        <motion.div
-          className="absolute top-40 left-20 w-64 h-64 rounded-full pointer-events-none"
-          style={{ background: "hsl(180 100% 50% / 0.05)", filter: "blur(60px)" }}
-          animate={{ scale: [1, 1.2, 1], opacity: [0.5, 0.8, 0.5] }}
-          transition={{ duration: 4, repeat: Infinity }}
-        />
-        <motion.div
-          className="absolute top-20 right-20 w-80 h-80 rounded-full pointer-events-none"
-          style={{ background: "hsl(270 100% 60% / 0.05)", filter: "blur(80px)" }}
-          animate={{ scale: [1.2, 1, 1.2], opacity: [0.5, 0.8, 0.5] }}
-          transition={{ duration: 5, repeat: Infinity }}
-        />
       </section>
 
-      {/* Features */}
+      {/* Feature cards */}
       <section className="relative z-10 px-8 pb-24">
-        <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-6">
-          {features.map((f, i) => (
+        <div className="max-w-4xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {FEATURES.map((f, i) => (
             <motion.div
               key={f.title}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 + i * 0.1 }}
-              className="rounded-xl p-6 border border-border bg-card hover:border-primary transition-all group"
-              style={{ boxShadow: "0 0 0 0 hsl(180 100% 50% / 0)" }}
-              whileHover={{ boxShadow: "0 0 20px hsl(180 100% 50% / 0.1)" }}
+              transition={{ delay: 0.3 + i * 0.08, duration: 0.4 }}
+              className="glass rounded-2xl p-6"
+              style={{ boxShadow: "0 4px 24px rgba(0,0,0,0.25)" }}
             >
-              <div
-                className="w-10 h-10 rounded-lg flex items-center justify-center mb-4"
-                style={{ background: "hsl(180 100% 50% / 0.1)" }}
-              >
-                <f.icon size={20} style={{ color: "hsl(180 100% 50%)" }} />
-              </div>
-              <h3 className="font-bold text-lg mb-2">{f.title}</h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">{f.description}</p>
+              <div className="text-2xl mb-3">{f.icon}</div>
+              <h3 className="font-semibold text-base mb-2" style={{ color: "hsl(220 14% 88%)" }}>{f.title}</h3>
+              <p className="text-sm leading-relaxed" style={{ color: "hsl(240 5% 52%)" }}>{f.desc}</p>
             </motion.div>
           ))}
         </div>
       </section>
 
-      {/* Bottom CTA */}
-      <section className="relative z-10 text-center px-8 pb-24">
+      {/* Footer CTA */}
+      <section className="relative z-10 text-center px-8 pb-20">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.8 }}
-          className="max-w-2xl mx-auto p-10 rounded-2xl border border-border"
-          style={{ background: "hsl(180 100% 50% / 0.03)" }}
+          transition={{ delay: 0.7 }}
+          className="max-w-xl mx-auto glass rounded-3xl p-10"
+          style={{ boxShadow: "0 8px 40px rgba(0,0,0,0.3)" }}
         >
-          <h2 className="text-3xl font-black mb-4">Ready to Level Up?</h2>
-          <p className="text-muted-foreground mb-8">
-            Tell us what you're studying this week. The AI does the rest.
+          <p className="logo-script text-4xl mb-4" style={{ color: "hsl(158 60% 62%)" }}>Ready?</p>
+          <p className="text-sm mb-8" style={{ color: "hsl(240 5% 52%)" }}>
+            Tell Simplify what you're studying this week. Pip handles the rest.
           </p>
           <button
             onClick={() => navigate("/register")}
-            className="px-8 py-3 rounded-lg font-bold transition-all hover:scale-105"
-            style={{
-              background: "hsl(270 100% 60%)",
-              color: "white",
-              boxShadow: "0 0 30px hsl(270 100% 60% / 0.4)",
-            }}
+            className="px-8 py-3 rounded-xl font-semibold btn-elevate transition-all"
+            style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }}
             data-testid="button-bottom-cta"
           >
-            Start for Free
+            Start for free
           </button>
         </motion.div>
       </section>
