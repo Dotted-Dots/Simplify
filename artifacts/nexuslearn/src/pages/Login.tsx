@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { useLogin } from "@workspace/api-client-react";
 import { setToken } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
+import GoogleButton from "@/components/GoogleButton";
 
 export default function Login() {
   const [, navigate] = useLocation();
@@ -104,6 +105,14 @@ export default function Login() {
               {loginMutation.isPending ? "Signing in..." : "Sign in"}
             </button>
           </form>
+
+          <div className="flex items-center gap-3 my-4">
+            <div className="flex-1 h-px" style={{ background: "rgba(255,255,255,0.08)" }} />
+            <span className="text-xs" style={{ color: "hsl(240 5% 40%)" }}>or</span>
+            <div className="flex-1 h-px" style={{ background: "rgba(255,255,255,0.08)" }} />
+          </div>
+
+          <GoogleButton label="Sign in with Google" />
         </div>
 
         <p className="text-center text-sm mt-5" style={{ color: "hsl(240 5% 50%)" }}>

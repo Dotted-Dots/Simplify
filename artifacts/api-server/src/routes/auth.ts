@@ -2,10 +2,7 @@ import { Router, type IRouter } from "express";
 import crypto from "crypto";
 import { eq } from "drizzle-orm";
 import { db, usersTable } from "@workspace/db";
-import {
-  RegisterBody,
-  LoginBody,
-} from "@workspace/api-zod";
+import { RegisterBody, LoginBody } from "@workspace/api-zod";
 import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
@@ -30,6 +27,19 @@ function parseToken(token: string): number | null {
   }
 }
 
+function formatUserResponse(user: typeof usersTable.$inferSelect) {
+  return {
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    weeklyTopic: user.weeklyTopic,
+    totalXp: user.totalXp,
+    level: user.level,
+    streak: user.streak,
+    createdAt: user.createdAt.toISOString(),
+  };
+}
+
 export async function getUserFromRequest(req: { headers: Record<string, string | string[] | undefined> }): Promise<typeof usersTable.$inferSelect | null> {
   const auth = req.headers["authorization"];
   if (!auth || typeof auth !== "string") return null;
@@ -48,7 +58,6 @@ router.post("/auth/register", async (req, res): Promise<void> => {
   }
 
   const { username, email, password, weeklyTopic } = parsed.data;
-
   const [existing] = await db.select().from(usersTable).where(eq(usersTable.email, email));
   if (existing) {
     res.status(409).json({ error: "Email already in use" });
@@ -57,31 +66,12 @@ router.post("/auth/register", async (req, res): Promise<void> => {
 
   const passwordHash = hashPassword(password);
   const [user] = await db.insert(usersTable).values({
-    username,
-    email,
-    passwordHash,
-    weeklyTopic,
-    totalXp: 0,
-    level: 1,
-    streak: 0,
+    username, email, passwordHash, weeklyTopic, totalXp: 0, level: 1, streak: 0,
   }).returning();
 
   const token = generateToken(user.id);
-  req.log.info({ userId: user.id }, "User registered");
-
-  res.status(201).json({
-    user: {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      weeklyTopic: user.weeklyTopic,
-      totalXp: user.totalXp,
-      level: user.level,
-      streak: user.streak,
-      createdAt: user.createdAt.toISOString(),
-    },
-    token,
-  });
+  logger.info({ userId: user.id }, "User registered");
+  res.status(201).json({ user: formatUserResponse(user), token });
 });
 
 router.post("/auth/login", async (req, res): Promise<void> => {
@@ -100,23 +90,69 @@ router.post("/auth/login", async (req, res): Promise<void> => {
   }
 
   await db.update(usersTable).set({ lastActiveAt: new Date() }).where(eq(usersTable.id, user.id));
-
   const token = generateToken(user.id);
-  req.log.info({ userId: user.id }, "User logged in");
+  logger.info({ userId: user.id }, "User logged in");
+  res.json({ user: formatUserResponse(user), token });
+});
 
-  res.json({
-    user: {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      weeklyTopic: user.weeklyTopic,
-      totalXp: user.totalXp,
-      level: user.level,
-      streak: user.streak,
-      createdAt: user.createdAt.toISOString(),
-    },
-    token,
-  });
+// Google sign-in via access token — server verifies with Google's userinfo endpoint
+router.post("/auth/google-userinfo", async (req, res): Promise<void> => {
+  const { accessToken } = req.body as { accessToken?: string };
+
+  if (!accessToken) {
+    res.status(400).json({ error: "Access token is required" });
+    return;
+  }
+
+  let googleUser: { email: string; name: string; sub: string } | null = null;
+
+  try {
+    const response = await fetch(`https://www.googleapis.com/oauth2/v3/userinfo`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    if (!response.ok) {
+      res.status(401).json({ error: "Invalid Google access token" });
+      return;
+    }
+
+    const data = await response.json() as { email: string; name: string; sub: string };
+    googleUser = data;
+  } catch (err) {
+    logger.error({ err }, "Google userinfo request failed");
+    res.status(401).json({ error: "Could not verify Google identity" });
+    return;
+  }
+
+  if (!googleUser?.email) {
+    res.status(400).json({ error: "Google account has no email" });
+    return;
+  }
+
+  const { email, name, sub } = googleUser;
+
+  // Find existing user
+  const [existing] = await db.select().from(usersTable).where(eq(usersTable.email, email));
+  if (existing) {
+    await db.update(usersTable).set({ lastActiveAt: new Date() }).where(eq(usersTable.id, existing.id));
+    const token = generateToken(existing.id);
+    logger.info({ userId: existing.id }, "Google sign-in: existing user");
+    res.json({ user: formatUserResponse(existing), token, isNewUser: false, weeklyTopic: existing.weeklyTopic });
+    return;
+  }
+
+  // Create new user
+  const rawUsername = (name ?? email.split("@")[0]).replace(/\s+/g, "").slice(0, 24) || "Learner";
+  const username = rawUsername || "Learner";
+  const passwordHash = `google:${sub ?? crypto.randomUUID()}`;
+
+  const [newUser] = await db.insert(usersTable).values({
+    username, email, passwordHash, weeklyTopic: "", totalXp: 0, level: 1, streak: 0,
+  }).returning();
+
+  const token = generateToken(newUser.id);
+  logger.info({ userId: newUser.id }, "Google sign-in: new user created");
+  res.status(201).json({ user: formatUserResponse(newUser), token, isNewUser: true, weeklyTopic: "" });
 });
 
 router.post("/auth/logout", async (_req, res): Promise<void> => {
@@ -129,16 +165,7 @@ router.get("/auth/me", async (req, res): Promise<void> => {
     res.status(401).json({ error: "Not authenticated" });
     return;
   }
-  res.json({
-    id: user.id,
-    username: user.username,
-    email: user.email,
-    weeklyTopic: user.weeklyTopic,
-    totalXp: user.totalXp,
-    level: user.level,
-    streak: user.streak,
-    createdAt: user.createdAt.toISOString(),
-  });
+  res.json(formatUserResponse(user));
 });
 
 export default router;

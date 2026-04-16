@@ -180,4 +180,20 @@ router.get("/progress/weak-spots", async (req, res): Promise<void> => {
   res.json(topics);
 });
 
+// Update the user's weekly topic (e.g. after Google sign-in)
+router.post("/progress/set-topic", async (req, res): Promise<void> => {
+  const user = await getUserFromRequest(req as Parameters<typeof getUserFromRequest>[0]);
+  if (!user) {
+    res.status(401).json({ error: "Not authenticated" });
+    return;
+  }
+  const { weeklyTopic } = req.body as { weeklyTopic?: string };
+  if (!weeklyTopic || !weeklyTopic.trim()) {
+    res.status(400).json({ error: "weeklyTopic is required" });
+    return;
+  }
+  await db.update(usersTable).set({ weeklyTopic: weeklyTopic.trim() }).where(eq(usersTable.id, user.id));
+  res.json({ weeklyTopic: weeklyTopic.trim() });
+});
+
 export default router;
