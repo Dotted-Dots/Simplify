@@ -98,7 +98,7 @@ export default function Dashboard() {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: "#1A1A1B" }}>
         <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1.5, repeat: Infinity }}
-          className="text-xs tracking-widest font-medium" style={{ color: "hsl(158 60% 58%)" }}>
+          className="text-xs tracking-widest font-medium" style={{ color: "hsl(191 85% 48%)" }}>
           LOADING
         </motion.div>
       </div>
@@ -110,7 +110,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen pb-20" style={{ background: "#1A1A1B" }}>
       <div className="fixed inset-0 pointer-events-none" style={{
-        background: "radial-gradient(ellipse 70% 40% at 50% -5%, rgba(95,218,160,0.04) 0%, transparent 60%)",
+        background: "radial-gradient(ellipse 70% 40% at 50% -5%, rgba(20,178,220,0.04) 0%, transparent 60%)",
       }} />
 
       {/* Header */}
@@ -121,13 +121,13 @@ export default function Dashboard() {
               {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
             </p>
             <h1 className="text-xl font-semibold" style={{ color: "hsl(220 14% 88%)" }}>
-              Hey, <span style={{ color: "hsl(158 60% 62%)" }}>{user?.username}</span>
+              Hey, <span style={{ color: "hsl(191 85% 55%)" }}>{user?.username}</span>
             </h1>
           </div>
           <div className="flex items-center gap-3">
             <div className="text-right">
               <p className="text-xs" style={{ color: "hsl(240 5% 45%)" }}>Knowledge Points</p>
-              <p className="text-sm font-bold" style={{ color: "hsl(158 60% 60%)" }}>{user?.totalXp?.toLocaleString() ?? "0"}</p>
+              <p className="text-sm font-bold" style={{ color: "hsl(191 85% 55%)" }}>{user?.totalXp?.toLocaleString() ?? "0"}</p>
             </div>
             <button onClick={handleLogout} className="p-2 rounded-lg transition-all" style={{ color: "hsl(240 5% 45%)" }} data-testid="button-logout">
               <LogOut size={16} />
@@ -150,11 +150,11 @@ export default function Dashboard() {
           className="w-full rounded-2xl p-5 text-left btn-elevate"
           style={{
             background: "linear-gradient(135deg, hsl(158 55% 22%), hsl(191 70% 20%))",
-            border: "1px solid rgba(95,218,160,0.2)",
+            border: "1px solid rgba(20,178,220,0.2)",
           }}
           data-testid="button-focus-session"
         >
-          <p className="text-xs font-medium mb-1" style={{ color: "hsl(158 60% 62%)", letterSpacing: "0.08em" }}>READY?</p>
+          <p className="text-xs font-medium mb-1" style={{ color: "hsl(191 85% 55%)", letterSpacing: "0.08em" }}>READY?</p>
           <p className="text-lg font-semibold" style={{ color: "hsl(220 14% 90%)" }}>Begin Focus Session</p>
           <p className="text-sm mt-1" style={{ color: "hsl(240 5% 55%)" }}>
             {user?.weeklyTopic ? `5 AI puzzles · ${user.weeklyTopic}` : "5 AI-generated puzzles on your topic"}

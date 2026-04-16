@@ -62,7 +62,7 @@ export default function BottomNav() {
               if (!active) { playSound("navigate"); navigate(item.path); }
             }}
             className="flex flex-col items-center gap-1 px-6 py-1 rounded-xl transition-colors relative"
-            style={{ color: active ? "hsl(158 60% 60%)" : "hsl(240 5% 50%)" }}
+            style={{ color: active ? "hsl(191 85% 55%)" : "hsl(240 5% 50%)" }}
             data-testid={`nav-${item.label.toLowerCase()}`}
           >
             {active && (

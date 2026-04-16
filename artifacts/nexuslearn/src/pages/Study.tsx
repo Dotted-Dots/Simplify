@@ -176,7 +176,7 @@ export default function Study() {
       <div className="min-h-screen flex flex-col items-center justify-center gap-4" style={{ background: "#1A1A1B" }}>
         <motion.div animate={{ rotate: 360 }} transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
           className="w-8 h-8 rounded-full border-2 border-transparent"
-          style={{ borderTopColor: "hsl(158 60% 58%)", borderRightColor: "hsl(191 85% 55%)" }}
+          style={{ borderTopColor: "hsl(191 85% 48%)", borderRightColor: "hsl(191 85% 55%)" }}
         />
         <p className="text-xs tracking-widest" style={{ color: "hsl(240 5% 45%)" }}>GENERATING PUZZLES</p>
       </div>
@@ -201,7 +201,7 @@ export default function Study() {
         <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-sm text-center">
           <div className="rounded-2xl p-8" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
             <PipAvatar size={60} />
-            <div className="mt-4 text-4xl font-bold mb-1" style={{ color: pct >= 80 ? "hsl(158 60% 58%)" : pct >= 50 ? "hsl(191 85% 55%)" : "hsl(38 90% 58%)" }}>
+            <div className="mt-4 text-4xl font-bold mb-1" style={{ color: pct >= 80 ? "hsl(191 85% 48%)" : pct >= 50 ? "hsl(191 85% 55%)" : "hsl(38 90% 58%)" }}>
               {pct}%
             </div>
             <p className="text-base font-medium mb-1" style={{ color: "hsl(220 14% 80%)" }}>{score} / {questions.length} correct</p>
@@ -209,14 +209,14 @@ export default function Study() {
               {pct >= 80 ? "Solid session." : pct >= 50 ? "Good effort. Keep going." : "Pip's got your back — more practice needed."}
             </p>
             {kpGained > 0 && (
-              <div className="mb-5 text-sm font-semibold py-2 px-4 rounded-full inline-block" style={{ background: "rgba(95,218,160,0.1)", border: "1px solid rgba(95,218,160,0.2)", color: "hsl(158 60% 62%)" }}>
+              <div className="mb-5 text-sm font-semibold py-2 px-4 rounded-full inline-block" style={{ background: "rgba(20,178,220,0.1)", border: "1px solid rgba(20,178,220,0.2)", color: "hsl(191 85% 55%)" }}>
                 +{kpGained} Knowledge Points
               </div>
             )}
             <div className="flex gap-3 mt-2">
               <button onClick={() => navigate("/dashboard")} className="flex-1 py-2.5 rounded-xl text-sm font-medium" style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(220 14% 70%)" }} data-testid="button-dashboard">Dashboard</button>
               <button onClick={() => { setQuestions([]); setCurrentIdx(0); setScore(0); setDone(false); setKpGained(0); generateMutation.mutate({ data: { topic: user?.weeklyTopic ?? "", level: 1, count: 5 } }); }}
-                className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-elevate" style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }} data-testid="button-again">
+                className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-elevate" style={{ background: "hsl(191 85% 48%)", color: "hsl(240 3% 8%)" }} data-testid="button-again">
                 Again
               </button>
             </div>
@@ -244,7 +244,7 @@ export default function Study() {
         <div className="text-xs font-medium" style={{ color: "hsl(240 5% 50%)" }}>
           {currentIdx + 1} <span style={{ color: "hsl(240 5% 35%)" }}>/ {questions.length}</span>
         </div>
-        <div className="text-xs font-semibold" style={{ color: "hsl(158 60% 58%)" }}>
+        <div className="text-xs font-semibold" style={{ color: "hsl(191 85% 48%)" }}>
           {attempts > 0 && !answered && `Attempt ${attempts + 1}/3`}
         </div>
       </div>
@@ -261,7 +261,7 @@ export default function Study() {
           >
             {/* Topic badge */}
             <div className="mb-4">
-              <span className="text-[10px] font-semibold tracking-widest px-2.5 py-1 rounded-full" style={{ background: "rgba(95,218,160,0.08)", color: "hsl(158 60% 60%)" }}>
+              <span className="text-[10px] font-semibold tracking-widest px-2.5 py-1 rounded-full" style={{ background: "rgba(20,178,220,0.08)", color: "hsl(191 85% 55%)" }}>
                 {current.topic.toUpperCase()}
               </span>
             </div>
@@ -280,7 +280,7 @@ export default function Study() {
                 let border = "rgba(255,255,255,0.07)";
                 let textColor = "hsl(220 14% 80%)";
 
-                if (answered && isCorrect) { bg = "rgba(95,218,160,0.1)"; border = "rgba(95,218,160,0.4)"; textColor = "hsl(158 60% 65%)"; }
+                if (answered && isCorrect) { bg = "rgba(20,178,220,0.1)"; border = "rgba(20,178,220,0.4)"; textColor = "hsl(191 85% 60%)"; }
                 else if (isUsed && !isCorrect) { bg = "rgba(239,68,68,0.07)"; border = "rgba(239,68,68,0.25)"; textColor = "hsl(0 72% 62%)"; }
                 else if (answered && !isUsed) { bg = "rgba(255,255,255,0.02)"; textColor = "hsl(240 5% 38%)"; }
 
@@ -321,7 +321,7 @@ export default function Study() {
                   <div className="flex-1">
                     {pipLoading && (
                       <motion.div animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1, repeat: Infinity }} className="flex gap-1 mt-2">
-                        {[0,1,2].map(i => <div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: "hsl(158 60% 58%)" }} />)}
+                        {[0,1,2].map(i => <div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: "hsl(191 85% 48%)" }} />)}
                       </motion.div>
                     )}
                     {pipMsg && !pipLoading && (
@@ -360,14 +360,14 @@ export default function Study() {
                   data-testid="ask-pip-input"
                 />
                 <button onClick={handleAskPip} disabled={!askInput.trim() || askLoading} className="disabled:opacity-30">
-                  <Send size={13} style={{ color: "hsl(158 60% 58%)" }} />
+                  <Send size={13} style={{ color: "hsl(191 85% 48%)" }} />
                 </button>
               </motion.div>
             )}
 
             {/* Pip custom reply */}
             {pipReply && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-2xl p-3 mb-4 text-xs leading-snug flex gap-2.5" style={{ background: "rgba(95,218,160,0.06)", border: "1px solid rgba(95,218,160,0.15)", color: "hsl(220 14% 75%)" }}>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-2xl p-3 mb-4 text-xs leading-snug flex gap-2.5" style={{ background: "rgba(20,178,220,0.06)", border: "1px solid rgba(20,178,220,0.15)", color: "hsl(220 14% 75%)" }}>
                 <PipAvatar size={24} />
                 <span>{pipReply}</span>
               </motion.div>
@@ -380,7 +380,7 @@ export default function Study() {
                 animate={{ opacity: 1, y: 0 }}
                 onClick={handleNext}
                 className="w-full py-3 rounded-xl font-semibold text-sm btn-elevate flex items-center justify-center gap-2"
-                style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }}
+                style={{ background: "hsl(191 85% 48%)", color: "hsl(240 3% 8%)" }}
                 data-testid="button-next"
               >
                 {currentIdx + 1 >= questions.length ? "See Results" : "Continue"}

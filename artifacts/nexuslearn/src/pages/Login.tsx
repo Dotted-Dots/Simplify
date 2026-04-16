@@ -4,7 +4,6 @@ import { useLocation } from "wouter";
 import { useLogin } from "@workspace/api-client-react";
 import { setToken } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
-import GoogleButton from "@/components/GoogleButton";
 
 export default function Login() {
   const [, navigate] = useLocation();
@@ -30,7 +29,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "#1A1A1B" }}>
       <div
         className="fixed inset-0 pointer-events-none"
-        style={{ background: "radial-gradient(ellipse 60% 50% at 50% 0%, rgba(95,218,160,0.05) 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(ellipse 60% 50% at 50% 0%, rgba(32,178,220,0.06) 0%, transparent 70%)" }}
       />
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -42,7 +41,7 @@ export default function Login() {
           <button
             onClick={() => navigate("/")}
             className="logo-script text-3xl mb-2 block mx-auto"
-            style={{ color: "hsl(158 60% 62%)" }}
+            style={{ color: "white" }}
           >
             Simplify
           </button>
@@ -99,20 +98,12 @@ export default function Login() {
               type="submit"
               disabled={loginMutation.isPending}
               className="w-full py-3 rounded-xl font-semibold text-sm btn-elevate transition-all disabled:opacity-50 mt-2"
-              style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }}
+              style={{ background: "hsl(191 85% 48%)", color: "hsl(240 3% 8%)" }}
               data-testid="button-submit"
             >
               {loginMutation.isPending ? "Signing in..." : "Sign in"}
             </button>
           </form>
-
-          <div className="flex items-center gap-3 my-4">
-            <div className="flex-1 h-px" style={{ background: "rgba(255,255,255,0.08)" }} />
-            <span className="text-xs" style={{ color: "hsl(240 5% 40%)" }}>or</span>
-            <div className="flex-1 h-px" style={{ background: "rgba(255,255,255,0.08)" }} />
-          </div>
-
-          <GoogleButton label="Sign in with Google" />
         </div>
 
         <p className="text-center text-sm mt-5" style={{ color: "hsl(240 5% 50%)" }}>
@@ -120,7 +111,7 @@ export default function Login() {
           <button
             onClick={() => navigate("/register")}
             className="font-medium hover:underline transition-all"
-            style={{ color: "hsl(158 60% 62%)" }}
+            style={{ color: "hsl(191 85% 55%)" }}
             data-testid="link-register"
           >
             Create one

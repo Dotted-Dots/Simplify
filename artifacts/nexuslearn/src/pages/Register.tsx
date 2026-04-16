@@ -4,7 +4,6 @@ import { useLocation } from "wouter";
 import { useRegister } from "@workspace/api-client-react";
 import { setToken } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
-import GoogleButton from "@/components/GoogleButton";
 
 const TOPIC_CHIPS = [
   "Ionic Bonding", "Quadratics", "Forces & Newton", "Cell Division",
@@ -48,7 +47,7 @@ export default function Register() {
     <div className="min-h-screen flex items-center justify-center px-4 py-10" style={{ background: "#1A1A1B" }}>
       <div
         className="fixed inset-0 pointer-events-none"
-        style={{ background: "radial-gradient(ellipse 60% 50% at 50% 0%, rgba(95,218,160,0.05) 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(ellipse 60% 50% at 50% 0%, rgba(32,178,220,0.06) 0%, transparent 70%)" }}
       />
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -57,7 +56,7 @@ export default function Register() {
         className="w-full max-w-sm relative"
       >
         <div className="text-center mb-8">
-          <button onClick={() => navigate("/")} className="logo-script text-3xl mb-2 block mx-auto" style={{ color: "hsl(158 60% 62%)" }}>
+          <button onClick={() => navigate("/")} className="logo-script text-3xl mb-2 block mx-auto" style={{ color: "white" }}>
             Simplify
           </button>
           <p className="text-sm" style={{ color: "hsl(240 5% 50%)" }}>Create your account — it takes 30 seconds.</p>
@@ -81,9 +80,8 @@ export default function Register() {
               <input type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} placeholder="••••••••" data-testid="input-password" />
             </div>
 
-            {/* Topic */}
             <div>
-              <label className="block text-xs font-medium mb-1.5" style={{ color: "hsl(158 60% 60%)" }}>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: "hsl(191 85% 55%)" }}>
                 What are you studying this week?
               </label>
               <input
@@ -104,7 +102,7 @@ export default function Register() {
                     onClick={() => setWeeklyTopic(t)}
                     className="text-xs px-2.5 py-1 rounded-full transition-all"
                     style={weeklyTopic === t
-                      ? { background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }
+                      ? { background: "hsl(191 85% 48%)", color: "hsl(240 3% 8%)" }
                       : { background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(240 5% 55%)" }}
                     data-testid={`chip-topic-${t}`}
                   >
@@ -118,25 +116,17 @@ export default function Register() {
               type="submit"
               disabled={registerMutation.isPending}
               className="w-full py-3 rounded-xl font-semibold text-sm btn-elevate disabled:opacity-50 mt-1"
-              style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }}
+              style={{ background: "hsl(191 85% 48%)", color: "hsl(240 3% 8%)" }}
               data-testid="button-submit"
             >
               {registerMutation.isPending ? "Creating account..." : "Start learning"}
             </button>
           </form>
-
-          <div className="flex items-center gap-3 my-4">
-            <div className="flex-1 h-px" style={{ background: "rgba(255,255,255,0.08)" }} />
-            <span className="text-xs" style={{ color: "hsl(240 5% 40%)" }}>or</span>
-            <div className="flex-1 h-px" style={{ background: "rgba(255,255,255,0.08)" }} />
-          </div>
-
-          <GoogleButton label="Sign up with Google" />
         </div>
 
         <p className="text-center text-sm mt-5" style={{ color: "hsl(240 5% 50%)" }}>
           Have an account?{" "}
-          <button onClick={() => navigate("/login")} className="font-medium hover:underline" style={{ color: "hsl(158 60% 62%)" }} data-testid="link-login">
+          <button onClick={() => navigate("/login")} className="font-medium hover:underline" style={{ color: "hsl(191 85% 55%)" }} data-testid="link-login">
             Sign in
           </button>
         </p>

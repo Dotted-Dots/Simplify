@@ -69,25 +69,25 @@
   --popover-foreground: 220 14% 90%;
   --popover-border: 240 4% 20%;
 
-  /* Mint — primary */
-  --primary: 158 60% 60%;
+  /* Electric Blue — primary */
+  --primary: 191 85% 50%;
   --primary-foreground: 240 3% 8%;
 
-  /* Electric Blue — secondary */
-  --secondary: 191 85% 55%;
+  /* Electric Blue — secondary (deeper) */
+  --secondary: 210 90% 55%;
   --secondary-foreground: 240 3% 8%;
 
   --muted: 240 4% 17%;
   --muted-foreground: 240 5% 55%;
 
-  --accent: 158 60% 60%;
+  --accent: 191 85% 50%;
   --accent-foreground: 240 3% 8%;
 
   --destructive: 0 72% 58%;
   --destructive-foreground: 0 0% 98%;
 
   --input: 240 4% 20%;
-  --ring: 158 60% 60%;
+  --ring: 191 85% 50%;
 
   --app-font-sans: 'Inter', system-ui, sans-serif;
   --app-font-serif: 'Dancing Script', cursive;

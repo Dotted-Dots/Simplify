@@ -74,7 +74,7 @@ export default function Library() {
               onClick={() => setActiveSubject(s)}
               className="shrink-0 text-xs px-3 py-1.5 rounded-full font-medium transition-all"
               style={activeSubject === s
-                ? { background: s === "All" ? "hsl(158 60% 58%)" : subjectColors[s] ?? "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }
+                ? { background: s === "All" ? "hsl(191 85% 48%)" : subjectColors[s] ?? "hsl(191 85% 48%)", color: "hsl(240 3% 8%)" }
                 : { background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(240 5% 55%)" }}
               data-testid={`filter-${s}`}
             >

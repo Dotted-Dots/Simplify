@@ -27,7 +27,7 @@ export default function Leaderboard() {
   return (
     <div className="min-h-screen pb-24" style={{ background: "#1A1A1B" }}>
       <div className="fixed inset-0 pointer-events-none" style={{
-        background: "radial-gradient(ellipse 60% 40% at 50% 0%, rgba(95,218,160,0.04) 0%, transparent 60%)",
+        background: "radial-gradient(ellipse 60% 40% at 50% 0%, rgba(20,178,220,0.04) 0%, transparent 60%)",
       }} />
 
       <header className="sticky top-0 z-20 px-5 pt-6 pb-5" style={{ background: "rgba(26,26,27,0.9)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
@@ -47,7 +47,7 @@ export default function Leaderboard() {
           <div className="text-center py-16">
             <p className="text-sm mb-1" style={{ color: "hsl(220 14% 55%)" }}>No sprints completed yet</p>
             <p className="text-xs mb-6" style={{ color: "hsl(240 5% 38%)" }}>Be the first to complete a Mastery Sprint.</p>
-            <button onClick={() => navigate("/boss")} className="px-6 py-2.5 rounded-xl text-sm font-semibold btn-elevate" style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }} data-testid="button-start-sprint">
+            <button onClick={() => navigate("/boss")} className="px-6 py-2.5 rounded-xl text-sm font-semibold btn-elevate" style={{ background: "hsl(191 85% 48%)", color: "hsl(240 3% 8%)" }} data-testid="button-start-sprint">
               Start a Sprint
             </button>
           </div>

@@ -1,7 +1,6 @@
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { GoogleOAuthProvider } from "@react-oauth/google";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
@@ -13,10 +12,7 @@ import Study from "@/pages/Study";
 import Boss from "@/pages/Boss";
 import Leaderboard from "@/pages/Leaderboard";
 import Library from "@/pages/Library";
-import Setup from "@/pages/Setup";
 import Pip from "@/components/Pip";
-
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -47,7 +43,6 @@ function AnimatedRouter() {
           <Route path="/" component={Landing} />
           <Route path="/login" component={Login} />
           <Route path="/register" component={Register} />
-          <Route path="/setup" component={Setup} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/study" component={Study} />
           <Route path="/boss" component={Boss} />
@@ -62,17 +57,15 @@ function AnimatedRouter() {
 
 function App() {
   return (
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <AnimatedRouter />
-            <Pip />
-          </WouterRouter>
-          <Toaster />
-        </TooltipProvider>
-      </QueryClientProvider>
-    </GoogleOAuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+          <AnimatedRouter />
+          <Pip />
+        </WouterRouter>
+        <Toaster />
+      </TooltipProvider>
+    </QueryClientProvider>
   );
 }
 

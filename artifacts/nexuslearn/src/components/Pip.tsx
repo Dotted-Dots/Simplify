@@ -123,7 +123,7 @@ export default function Pip() {
             <div className="flex items-center gap-2.5 px-4 py-3 border-b border-white/[0.06]">
               <PipAvatar size={28} />
               <div>
-                <p className="text-sm font-semibold" style={{ color: "hsl(158 60% 60%)" }}>Pip</p>
+                <p className="text-sm font-semibold" style={{ color: "hsl(191 85% 55%)" }}>Pip</p>
                 <p className="text-xs" style={{ color: "hsl(240 5% 55%)" }}>Study companion</p>
               </div>
               <button
@@ -151,7 +151,7 @@ export default function Pip() {
                     style={
                       m.from === "pip"
                         ? { background: "rgba(255,255,255,0.06)", color: "hsl(220 14% 85%)" }
-                        : { background: "hsl(158 60% 60%)", color: "hsl(240 3% 8%)" }
+                        : { background: "hsl(191 85% 55%)", color: "hsl(240 3% 8%)" }
                     }
                   >
                     {m.text}
@@ -170,7 +170,7 @@ export default function Pip() {
                         <div
                           key={i}
                           className="w-1.5 h-1.5 rounded-full"
-                          style={{ background: "hsl(158 60% 60%)", animationDelay: `${i * 0.15}s` }}
+                          style={{ background: "hsl(191 85% 55%)", animationDelay: `${i * 0.15}s` }}
                         />
                       ))}
                     </motion.div>
@@ -199,7 +199,7 @@ export default function Pip() {
                 className="transition-opacity disabled:opacity-30"
                 data-testid="pip-send"
               >
-                <Send size={14} style={{ color: "hsl(158 60% 60%)" }} />
+                <Send size={14} style={{ color: "hsl(191 85% 55%)" }} />
               </button>
             </div>
           </motion.div>
@@ -243,8 +243,8 @@ export function PipAvatar({ size = 40 }: { size?: number }) {
       {/* Calm smile */}
       <path d="M22 34 Q28 37.5 34 34" stroke="hsl(220 14% 72%)" strokeWidth="1.4" strokeLinecap="round" fill="none" />
       {/* Cheek glow */}
-      <ellipse cx="17" cy="32" rx="3" ry="2" fill="hsl(158 60% 60%)" opacity="0.2" />
-      <ellipse cx="39" cy="32" rx="3" ry="2" fill="hsl(158 60% 60%)" opacity="0.2" />
+      <ellipse cx="17" cy="32" rx="3" ry="2" fill="hsl(191 85% 55%)" opacity="0.2" />
+      <ellipse cx="39" cy="32" rx="3" ry="2" fill="hsl(191 85% 55%)" opacity="0.2" />
       <defs>
         <radialGradient id="pipGrad" cx="40%" cy="35%" r="60%">
           <stop offset="0%" stopColor="hsl(240 6% 22%)" />

@@ -33,7 +33,7 @@ export default function Landing() {
       <div
         className="fixed inset-0 pointer-events-none"
         style={{
-          background: "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(95,218,160,0.06) 0%, transparent 70%)",
+          background: "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(20,178,220,0.06) 0%, transparent 70%)",
         }}
       />
 
@@ -44,7 +44,7 @@ export default function Landing() {
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.4 }}
           className="logo-script text-3xl"
-          style={{ color: "hsl(158 60% 62%)" }}
+          style={{ color: "white" }}
         >
           Simplify
         </motion.div>
@@ -65,7 +65,7 @@ export default function Landing() {
           <button
             onClick={() => navigate("/register")}
             className="px-5 py-2 text-sm rounded-lg font-semibold btn-elevate transition-all"
-            style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }}
+            style={{ background: "hsl(191 85% 48%)", color: "hsl(240 3% 8%)" }}
             data-testid="button-get-started"
           >
             Get started
@@ -84,9 +84,9 @@ export default function Landing() {
           <div
             className="inline-block text-xs font-medium tracking-widest px-4 py-1.5 rounded-full mb-8"
             style={{
-              background: "rgba(95,218,160,0.08)",
-              border: "1px solid rgba(95,218,160,0.2)",
-              color: "hsl(158 60% 62%)",
+              background: "rgba(20,178,220,0.08)",
+              border: "1px solid rgba(20,178,220,0.2)",
+              color: "hsl(191 85% 55%)",
               letterSpacing: "0.12em",
             }}
           >
@@ -103,7 +103,7 @@ export default function Landing() {
               className="logo-script"
               style={{
                 fontSize: "1.15em",
-                background: "linear-gradient(135deg, hsl(158 60% 62%), hsl(191 85% 60%))",
+                background: "linear-gradient(135deg, hsl(191 85% 55%), hsl(191 85% 60%))",
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
               }}
@@ -121,7 +121,7 @@ export default function Landing() {
             <button
               onClick={() => navigate("/register")}
               className="px-8 py-3.5 rounded-xl font-semibold text-base btn-elevate transition-all"
-              style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }}
+              style={{ background: "hsl(191 85% 48%)", color: "hsl(240 3% 8%)" }}
               data-testid="button-hero-cta"
             >
               Begin your journey
@@ -171,14 +171,14 @@ export default function Landing() {
           className="max-w-xl mx-auto glass rounded-3xl p-10"
           style={{ boxShadow: "0 8px 40px rgba(0,0,0,0.3)" }}
         >
-          <p className="logo-script text-4xl mb-4" style={{ color: "hsl(158 60% 62%)" }}>Ready?</p>
+          <p className="logo-script text-4xl mb-4" style={{ color: "hsl(191 85% 55%)" }}>Ready?</p>
           <p className="text-sm mb-8" style={{ color: "hsl(240 5% 52%)" }}>
             Tell Simplify what you're studying this week. Pip handles the rest.
           </p>
           <button
             onClick={() => navigate("/register")}
             className="px-8 py-3 rounded-xl font-semibold btn-elevate transition-all"
-            style={{ background: "hsl(158 60% 58%)", color: "hsl(240 3% 8%)" }}
+            style={{ background: "hsl(191 85% 48%)", color: "hsl(240 3% 8%)" }}
             data-testid="button-bottom-cta"
           >
             Start for free
