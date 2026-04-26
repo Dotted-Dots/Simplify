@@ -176,4 +176,93 @@ router.get("/auth/me", async (req, res): Promise<void> => {
   res.json(formatUserResponse(user));
 });
 
+const UpdateProfileBody = z.object({
+  username: z.string().min(1).max(40).optional(),
+  email: z.string().email().optional(),
+  age: z.number().int().min(10).max(25).nullable().optional(),
+});
+
+router.patch("/auth/me", async (req, res): Promise<void> => {
+  const user = await getUserFromRequest(req as Parameters<typeof getUserFromRequest>[0]);
+  if (!user) {
+    res.status(401).json({ error: "Not authenticated" });
+    return;
+  }
+
+  const parsed = UpdateProfileBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const { username, email, age } = parsed.data;
+  const updates: Partial<typeof usersTable.$inferInsert> = {};
+
+  if (username !== undefined && username !== user.username) {
+    updates.username = username.trim();
+  }
+
+  if (email !== undefined && email !== user.email) {
+    const dnsCheck = await isEmailDomainValid(email);
+    if (!dnsCheck.valid) {
+      res.status(400).json({ error: dnsCheck.reason ?? "Invalid email domain." });
+      return;
+    }
+    const [existing] = await db.select().from(usersTable).where(eq(usersTable.email, email));
+    if (existing && existing.id !== user.id) {
+      res.status(409).json({ error: "That email is already in use." });
+      return;
+    }
+    updates.email = email;
+  }
+
+  if (age !== undefined && age !== user.age) {
+    updates.age = age;
+    updates.yearGroup = ageToYearGroup(age);
+  }
+
+  if (Object.keys(updates).length === 0) {
+    res.json(formatUserResponse(user));
+    return;
+  }
+
+  const [updated] = await db.update(usersTable).set(updates).where(eq(usersTable.id, user.id)).returning();
+  logger.info({ userId: user.id, fields: Object.keys(updates) }, "User profile updated");
+  res.json(formatUserResponse(updated));
+});
+
+const ChangePasswordBody = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(6),
+});
+
+router.post("/auth/change-password", async (req, res): Promise<void> => {
+  const user = await getUserFromRequest(req as Parameters<typeof getUserFromRequest>[0]);
+  if (!user) {
+    res.status(401).json({ error: "Not authenticated" });
+    return;
+  }
+
+  const parsed = ChangePasswordBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "New password must be at least 6 characters." });
+    return;
+  }
+
+  const { currentPassword, newPassword } = parsed.data;
+  if (hashPassword(currentPassword) !== user.passwordHash) {
+    res.status(401).json({ error: "Current password is incorrect." });
+    return;
+  }
+
+  if (currentPassword === newPassword) {
+    res.status(400).json({ error: "New password must be different from current password." });
+    return;
+  }
+
+  await db.update(usersTable).set({ passwordHash: hashPassword(newPassword) }).where(eq(usersTable.id, user.id));
+  logger.info({ userId: user.id }, "Password changed");
+  res.json({ message: "Password updated successfully." });
+});
+
 export default router;

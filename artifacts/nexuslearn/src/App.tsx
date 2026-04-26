@@ -13,6 +13,7 @@ import Study from "@/pages/Study";
 import Boss from "@/pages/Boss";
 import Leaderboard from "@/pages/Leaderboard";
 import Library from "@/pages/Library";
+import Settings from "@/pages/Settings";
 import Pip from "@/components/Pip";
 
 const queryClient = new QueryClient({
@@ -50,6 +51,7 @@ function AnimatedRouter() {
           <Route path="/boss" component={Boss} />
           <Route path="/leaderboard" component={Leaderboard} />
           <Route path="/library" component={Library} />
+          <Route path="/settings" component={Settings} />
           <Route component={NotFound} />
         </Switch>
       </motion.div>

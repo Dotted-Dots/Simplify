@@ -11,9 +11,9 @@ import {
   getGetTopicHistoryQueryKey,
   getGetWeakSpotsQueryKey,
 } from "@workspace/api-client-react";
-import { clearToken, isLoggedIn } from "@/lib/auth";
+import { isLoggedIn } from "@/lib/auth";
 import BottomNav from "@/components/BottomNav";
-import { LogOut, Flame, Target, Sparkles, BookOpen, ArrowRight } from "lucide-react";
+import { Settings as SettingsIcon, Flame, Target, Sparkles, BookOpen, ArrowRight } from "lucide-react";
 
 const SUBJECT_COLORS = {
   chemistry: { from: "hsl(191 85% 55%)", to: "hsl(220 70% 60%)", icon: "🧪", label: "Chemistry" },
@@ -141,8 +141,6 @@ export default function Dashboard() {
   const { data: topics } = useGetTopicHistory({ query: { queryKey: getGetTopicHistoryQueryKey() } });
   const { data: weakSpots } = useGetWeakSpots({ query: { queryKey: getGetWeakSpotsQueryKey() } });
 
-  function handleLogout() { clearToken(); navigate("/"); }
-
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: "#1A1A1B" }}>
@@ -186,11 +184,23 @@ export default function Dashboard() {
               }}>{user?.username}</span>
             </h1>
           </div>
-          <button onClick={handleLogout} className="p-2 rounded-lg transition-all"
-            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(240 5% 60%)" }}
-            data-testid="button-logout">
-            <LogOut size={14} />
-          </button>
+          <motion.button
+            onClick={() => navigate("/settings")}
+            whileHover={{ scale: 1.05, rotate: 30 }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: "spring", stiffness: 300, damping: 18 }}
+            className="w-10 h-10 rounded-xl flex items-center justify-center transition-all"
+            style={{
+              background: "linear-gradient(135deg, rgba(168,85,247,0.18), rgba(20,178,220,0.12))",
+              border: "1px solid rgba(168,85,247,0.25)",
+              color: "hsl(270 80% 78%)",
+              boxShadow: "0 4px 16px rgba(168,85,247,0.18)",
+            }}
+            aria-label="Settings"
+            data-testid="button-settings"
+          >
+            <SettingsIcon size={16} />
+          </motion.button>
         </div>
         <KPBar kp={user?.totalXp ?? 0} level={user?.level ?? 1} />
       </header>
