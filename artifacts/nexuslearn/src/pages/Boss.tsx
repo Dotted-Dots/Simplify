@@ -115,7 +115,7 @@ export default function Boss() {
             </motion.div>
             <h1 className="text-2xl font-bold mb-1" style={{ color: "hsl(220 14% 90%)" }}>Mastery Sprint</h1>
             <p className="text-sm mb-1" style={{ color: "hsl(240 5% 50%)" }}>10 questions · 3 minutes · global ranking</p>
-            <p className="text-xs mb-7" style={{ color: "hsl(240 5% 40%)" }}>Pip will mix questions from everything you've studied.</p>
+            <p className="text-xs mb-7" style={{ color: "hsl(240 5% 40%)" }}>Dot will mix questions from everything you've studied.</p>
             <div className="flex gap-3">
               <button onClick={() => navigate("/dashboard")} className="flex-1 py-2.5 rounded-xl text-sm" style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(220 14% 65%)" }} data-testid="button-back">
                 <Home size={14} className="inline mr-1" />Back

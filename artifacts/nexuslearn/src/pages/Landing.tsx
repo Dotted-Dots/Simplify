@@ -5,7 +5,7 @@ import { PipAvatar } from "@/components/Pip";
 const FEATURES = [
   {
     title: "Socratic Puzzles",
-    desc: "Pip never just hands you the answer. He nudges your thinking until it clicks.",
+    desc: "Dot never just hands you the answer. He nudges your thinking until it clicks.",
     color: "hsl(270 80% 65%)",
     bgFrom: "rgba(168,85,247,0.18)",
     bgTo: "rgba(168,85,247,0.04)",
@@ -44,7 +44,7 @@ const FEATURES = [
     icon: "🎯",
   },
   {
-    title: "Pip — Your Buddy",
+    title: "Dot — Your Buddy",
     desc: "An AI mate who watches your weak spots and drops hints right when you stall.",
     color: "hsl(15 85% 65%)",
     bgFrom: "rgba(245,138,101,0.18)",
@@ -141,7 +141,7 @@ export default function Landing() {
           </h1>
 
           <p className="text-base sm:text-lg leading-relaxed mb-10" style={{ color: "hsl(240 5% 60%)", maxWidth: "520px", margin: "0 auto 2.5rem" }}>
-            Visual logic puzzles. Animated diagrams. A Socratic AI buddy called Pip.
+            Visual logic puzzles. Animated diagrams. A Socratic AI buddy called Dot.
             Mastery sprints with real global rankings.
           </p>
 
@@ -185,7 +185,7 @@ export default function Landing() {
           >
             <PipAvatar size={36} />
             <span className="text-sm" style={{ color: "hsl(240 5% 70%)" }}>
-              <span style={{ color: "hsl(270 80% 70%)", fontWeight: 600 }}>Pip:</span> Hey, I'll be your study buddy.
+              <span style={{ color: "hsl(270 80% 70%)", fontWeight: 600 }}>Dot:</span> Hey, I'll be your study buddy.
             </span>
           </motion.div>
         </motion.div>
@@ -242,7 +242,7 @@ export default function Landing() {
               WebkitTextFillColor: "transparent",
             }}>Ready?</p>
             <p className="text-sm mb-8" style={{ color: "hsl(240 5% 60%)" }}>
-              Tell Simplify what you're studying this week. Pip handles the rest.
+              Tell Simplify what you're studying this week. Dot handles the rest.
             </p>
             <button
               onClick={() => navigate("/register")}

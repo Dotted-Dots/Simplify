@@ -29,7 +29,7 @@ function readCurrentQuestion(): CurrentQuestion | null {
   } catch { return null; }
 }
 
-async function askPip(message: string, context?: string): Promise<string> {
+async function askDot(message: string, context?: string): Promise<string> {
   const token = localStorage.getItem("nexuslearn_token");
   const currentQuestion = readCurrentQuestion();
   try {
@@ -49,97 +49,125 @@ async function askPip(message: string, context?: string): Promise<string> {
 }
 
 /**
- * Pip — a cute friendly creature.
- * Cleaner shape, single warm gradient, expressive eyes with shine.
- * No more chaotic blob morphing — just a gentle wobble + breathing scale.
+ * Dot — a chubby, premium little study spirit.
+ * Round body with soft gradient, big anime eyes with twin highlights,
+ * pink blush, tiny smile, and floating sparkles. Designed to look "expensive cute".
  */
 export function PipAvatar({ size = 40, mode = "idle" }: { size?: number; mode?: "idle" | "happy" | "thinking" }) {
   const uid = String(size) + "-" + mode;
   const isHappy = mode === "happy";
 
   return (
-    <svg width={size} height={size} viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" overflow="visible">
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" overflow="visible">
       <defs>
-        <linearGradient id={`pipBody-${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#c084fc" />
-          <stop offset="55%" stopColor="#a855f7" />
-          <stop offset="100%" stopColor="#ec4899" />
-        </linearGradient>
-        <radialGradient id={`pipShine-${uid}`} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="white" stopOpacity="0.55" />
-          <stop offset="60%" stopColor="white" stopOpacity="0.1" />
-          <stop offset="100%" stopColor="white" stopOpacity="0" />
+        <radialGradient id={`dotBody-${uid}`} cx="38%" cy="32%" r="75%">
+          <stop offset="0%" stopColor="#f3e8ff" />
+          <stop offset="35%" stopColor="#c4b5fd" />
+          <stop offset="70%" stopColor="#a78bfa" />
+          <stop offset="100%" stopColor="#7c3aed" />
         </radialGradient>
-        <radialGradient id={`pipGlow-${uid}`} cx="50%" cy="55%" r="60%">
-          <stop offset="0%" stopColor="#a855f7" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
+        <radialGradient id={`dotGlow-${uid}`} cx="50%" cy="55%" r="55%">
+          <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#a78bfa" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`dotShine-${uid}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="white" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="white" stopOpacity="0" />
         </radialGradient>
       </defs>
 
-      {/* Soft glow halo */}
-      <ellipse cx="28" cy="32" rx="24" ry="22" fill={`url(#pipGlow-${uid})`} opacity="0.6" />
+      {/* Soft purple glow halo */}
+      <circle cx="32" cy="36" r="28" fill={`url(#dotGlow-${uid})`} />
 
-      {/* Body — slightly squashed sphere shape, gentle breathing */}
+      {/* Floating sparkles around — happier when celebrating */}
       <motion.g
         animate={isHappy
-          ? { scale: [1, 1.08, 0.95, 1.06, 1], rotate: [0, -3, 3, -2, 0] }
-          : { scale: [1, 1.02, 1] }
+          ? { opacity: [0.4, 1, 0.4], rotate: [0, 360] }
+          : { opacity: [0.3, 0.7, 0.3] }
         }
         transition={isHappy
-          ? { duration: 0.7, repeat: Infinity, ease: "easeInOut" }
-          : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }
+          ? { duration: 1.6, repeat: Infinity, ease: "linear" }
+          : { duration: 3, repeat: Infinity, ease: "easeInOut" }
         }
-        style={{ transformOrigin: "28px 32px" }}
+        style={{ transformOrigin: "32px 36px" }}
       >
-        {/* Drop shape — like a cute slime */}
-        <path
-          d="M28 6 C42 6 50 18 50 32 C50 44 40 50 28 50 C16 50 6 44 6 32 C6 18 14 6 28 6 Z"
-          fill={`url(#pipBody-${uid})`}
-        />
-        {/* Top-left highlight */}
-        <ellipse cx="20" cy="18" rx="10" ry="6" fill={`url(#pipShine-${uid})`} />
+        <circle cx="52" cy="14" r="1.4" fill="#fde68a" />
+        <circle cx="11" cy="18" r="1.1" fill="#a5f3fc" />
+        <circle cx="56" cy="42" r="1" fill="#fbcfe8" />
+        <circle cx="8" cy="44" r="1.2" fill="#c4b5fd" />
+      </motion.g>
 
-        {/* Cheeks (subtle pink blush) */}
-        <ellipse cx="14" cy="34" rx="3.5" ry="2.2" fill="rgba(255,150,180,0.4)" />
-        <ellipse cx="42" cy="34" rx="3.5" ry="2.2" fill="rgba(255,150,180,0.4)" />
+      {/* Body — chubby sphere, gentle breathing */}
+      <motion.g
+        animate={isHappy
+          ? { scale: [1, 1.1, 0.94, 1.07, 1], rotate: [0, -6, 6, -3, 0] }
+          : { scale: [1, 1.025, 1] }
+        }
+        transition={isHappy
+          ? { duration: 0.65, repeat: Infinity, ease: "easeInOut" }
+          : { duration: 2.6, repeat: Infinity, ease: "easeInOut" }
+        }
+        style={{ transformOrigin: "32px 38px" }}
+      >
+        {/* Soft shadow underneath */}
+        <ellipse cx="32" cy="58" rx="18" ry="2.5" fill="rgba(0,0,0,0.3)" />
 
-        {/* Eyes — clean ovals with shine */}
+        {/* Main round body */}
+        <circle cx="32" cy="34" r="22" fill={`url(#dotBody-${uid})`} />
+
+        {/* Big diffuse top highlight — gives chubby 3D feel */}
+        <ellipse cx="24" cy="22" rx="12" ry="7" fill={`url(#dotShine-${uid})`} />
+
+        {/* Crisp little reflection dot near top-right */}
+        <ellipse cx="42" cy="19" rx="2.6" ry="1.6" fill="white" opacity="0.7" />
+
+        {/* Pink blush cheeks */}
+        <ellipse cx="16" cy="38" rx="3.6" ry="2.4" fill="#f472b6" opacity="0.55" />
+        <ellipse cx="48" cy="38" rx="3.6" ry="2.4" fill="#f472b6" opacity="0.55" />
+
+        {/* Eyes — big chubby with TWO highlights each (cuteness secret) */}
         <motion.g
           animate={isHappy
-            ? { scaleY: [1, 0.2, 1, 0.4, 1] }
+            ? { scaleY: [1, 0.25, 1, 0.4, 1] }
             : { scaleY: [1, 1, 1, 0.1, 1] }
           }
           transition={isHappy
             ? { duration: 0.8, repeat: Infinity, ease: "easeInOut" }
             : { duration: 5, repeat: Infinity, ease: "easeInOut", times: [0, 0.85, 0.92, 0.96, 1] }
           }
-          style={{ transformOrigin: "28px 28px" }}
+          style={{ transformOrigin: "32px 32px" }}
         >
-          <ellipse cx="20" cy="28" rx="3.3" ry="4" fill="white" />
-          <ellipse cx="36" cy="28" rx="3.3" ry="4" fill="white" />
-          {/* Pupils */}
-          <circle cx="20.5" cy="29" r="1.8" fill="#1a0f2e" />
-          <circle cx="36.5" cy="29" r="1.8" fill="#1a0f2e" />
-          {/* Shine */}
-          <circle cx="21.3" cy="27.5" r="0.8" fill="white" />
-          <circle cx="37.3" cy="27.5" r="0.8" fill="white" />
+          {/* Eye whites (tiny rim) */}
+          <ellipse cx="24" cy="32" rx="5" ry="6" fill="#1a0d2e" />
+          <ellipse cx="40" cy="32" rx="5" ry="6" fill="#1a0d2e" />
+
+          {/* Main highlight — top right of pupil */}
+          <ellipse cx="25.6" cy="29.8" rx="1.9" ry="2.4" fill="white" />
+          <ellipse cx="41.6" cy="29.8" rx="1.9" ry="2.4" fill="white" />
+
+          {/* Small lower highlight — the cute factor */}
+          <circle cx="22.6" cy="34.3" r="0.95" fill="white" />
+          <circle cx="38.6" cy="34.3" r="0.95" fill="white" />
         </motion.g>
 
-        {/* Mouth — happy or chill smile */}
+        {/* Mouth */}
         {isHappy ? (
-          <path
-            d="M22 38 Q28 44 34 38 Q34 42 28 42 Q22 42 22 38 Z"
-            fill="#1a0f2e"
-            opacity="0.8"
-          />
+          /* Happy open smile with tongue */
+          <g>
+            <path
+              d="M27 42 Q32 47 37 42 Q37 45.5 32 45.5 Q27 45.5 27 42 Z"
+              fill="#1a0d2e"
+            />
+            <ellipse cx="32" cy="44.8" rx="2.2" ry="1.2" fill="#f472b6" />
+          </g>
         ) : (
+          /* Soft tiny smile */
           <path
-            d="M24 39 Q28 42 32 39"
-            stroke="#1a0f2e"
-            strokeWidth="1.5"
+            d="M28.5 42 Q32 44.2 35.5 42"
+            stroke="#1a0d2e"
+            strokeWidth="1.6"
             strokeLinecap="round"
             fill="none"
-            opacity="0.6"
           />
         )}
       </motion.g>
@@ -162,7 +190,6 @@ export default function Pip() {
   const showOnRoutes = ["/dashboard", "/study", "/boss", "/library", "/leaderboard"];
   const visible = isLoggedIn() && showOnRoutes.some(r => location.startsWith(r) || location === r);
 
-  // Listen for celebrate events from Study
   useEffect(() => {
     function onCelebrate() {
       if (celebrateTimer.current) clearTimeout(celebrateTimer.current);
@@ -192,10 +219,8 @@ export default function Pip() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Keep messages clean when navigating away
   useEffect(() => {
     if (!location.startsWith("/study")) {
-      // Clear the Pip context once user leaves study area
       try { localStorage.removeItem(CONTEXT_KEY); } catch {}
     }
   }, [location]);
@@ -207,7 +232,7 @@ export default function Pip() {
     setMessages(m => [...m, { from: "user", text }]);
     setLoading(true);
     const context = `User is on the ${location} page.`;
-    const reply = await askPip(text, context);
+    const reply = await askDot(text, context);
     setMessages(m => [...m, { from: "pip", text: reply }]);
     setLoading(false);
   }
@@ -222,7 +247,6 @@ export default function Pip() {
 
   return (
     <div className="fixed bottom-24 right-5 z-50 flex flex-col items-end gap-2 pointer-events-none">
-      {/* Auto speech bubble */}
       <AnimatePresence>
         {bubble && !open && (
           <motion.div
@@ -245,7 +269,6 @@ export default function Pip() {
         )}
       </AnimatePresence>
 
-      {/* Chat panel */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -269,7 +292,7 @@ export default function Pip() {
                   background: "linear-gradient(90deg, hsl(270 80% 70%), hsl(320 80% 70%))",
                   WebkitBackgroundClip: "text",
                   WebkitTextFillColor: "transparent",
-                }}>Pip</p>
+                }}>Dot</p>
                 <p className="text-[10px]" style={{ color: "hsl(240 5% 55%)" }}>
                   {location.startsWith("/study") ? "Watching your question" : "Study buddy"}
                 </p>
@@ -321,7 +344,7 @@ export default function Pip() {
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKey}
-                placeholder="Ask Pip..."
+                placeholder="Ask Dot..."
                 className="flex-1 bg-transparent text-xs outline-none placeholder-muted-foreground"
                 style={{ color: "hsl(220 14% 88%)" }}
                 disabled={loading}
@@ -335,12 +358,11 @@ export default function Pip() {
         )}
       </AnimatePresence>
 
-      {/* Pip avatar — floats gently, dances when celebrating */}
       <motion.button
         onClick={() => { setOpen(o => !o); setBubble(null); }}
         className="pointer-events-auto w-14 h-14 flex items-center justify-center"
         style={{ filter: "drop-shadow(0 6px 18px rgba(168,85,247,0.45))" }}
-        aria-label="Open Pip"
+        aria-label="Open Dot"
         data-testid="pip-button"
         animate={celebrating ? {
           y: [0, -16, 4, -12, 2, -6, 0],

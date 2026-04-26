@@ -348,7 +348,7 @@ export default function Study() {
             </div>
             <p className="text-base font-medium mb-1" style={{ color: "hsl(220 14% 80%)" }}>{score} / {questions.length} correct</p>
             <p className="text-xs mb-5" style={{ color: "hsl(240 5% 45%)" }}>
-              {pct >= 80 ? "Solid session." : pct >= 50 ? "Good effort. Keep going." : "Pip's got your back — more practice needed."}
+              {pct >= 80 ? "Solid session." : pct >= 50 ? "Good effort. Keep going." : "Dot's got your back — more practice needed."}
             </p>
             {kpGained > 0 && (
               <div className="mb-5 text-sm font-semibold py-2 px-4 rounded-full inline-block"
@@ -604,7 +604,7 @@ export default function Study() {
                   value={askInput}
                   onChange={e => setAskInput(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && handleAskPip()}
-                  placeholder="Ask Pip for a nudge..."
+                  placeholder="Ask Dot for a nudge..."
                   className="flex-1 bg-transparent text-xs outline-none"
                   style={{ color: "hsl(220 14% 80%)" }}
                   disabled={askLoading}

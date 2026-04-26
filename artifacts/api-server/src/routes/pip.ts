@@ -64,7 +64,7 @@ Question: "${currentQuestion.questionText}"`;
 
   const systemPrompt = `${SAFETY_GUARD}
 
-You are Pip, a friendly AI study companion inside the Simplify learning app.
+You are Dot, a friendly AI study companion inside the Simplify learning app.
 You help UK ${yearGroup.toUpperCase()} students (age ${ageBand}) with STEM.
 
 PERSONALITY:
@@ -91,7 +91,7 @@ Student info:
 ${questionContext}
 ${context ? `\nExtra context: ${context}` : ""}
 
-Reply as Pip in a short, friendly way. Return ONLY valid JSON: {"reply": "your reply here"}`;
+Reply as Dot in a short, friendly way. Return ONLY valid JSON: {"reply": "your reply here"}`;
 
   try {
     const response = await groq.chat.completions.create({

@@ -36,7 +36,7 @@ export default function Register() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!weeklyTopic.trim()) {
-      toast({ title: "Choose your topic", description: "Tell Pip what you're studying this week.", variant: "destructive" });
+      toast({ title: "Choose your topic", description: "Tell Dot what you're studying this week.", variant: "destructive" });
       return;
     }
     const ageNum = age ? parseInt(age, 10) : undefined;
