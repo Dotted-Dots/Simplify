@@ -11,6 +11,9 @@ export const usersTable = pgTable("users", {
   totalXp: integer("total_xp").notNull().default(0),
   level: integer("level").notNull().default(1),
   streak: integer("streak").notNull().default(0),
+  age: integer("age"),
+  yearGroup: text("year_group").notNull().default("year10"),
+  lastStreakDate: timestamp("last_streak_date", { withTimezone: true }),
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

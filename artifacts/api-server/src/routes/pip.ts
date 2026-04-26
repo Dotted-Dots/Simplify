@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { groq, MODEL, SAFETY_GUARD } from "../lib/groq";
 import { getUserFromRequest } from "./auth";
-import { db, answersTable, usersTable } from "@workspace/db";
+import { db, answersTable } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 
 const router: IRouter = Router();
@@ -13,7 +13,17 @@ router.post("/pip/chat", async (req, res): Promise<void> => {
     return;
   }
 
-  const { message, context } = req.body as { message: string; context?: string };
+  const { message, context, currentQuestion } = req.body as {
+    message: string;
+    context?: string;
+    currentQuestion?: {
+      questionText?: string;
+      options?: string[];
+      topic?: string;
+      type?: string;
+      attempts?: number;
+    };
+  };
 
   if (!message?.trim()) {
     res.status(400).json({ error: "Message is required" });
@@ -21,7 +31,11 @@ router.post("/pip/chat", async (req, res): Promise<void> => {
   }
 
   const rows = await db
-    .select({ topic: answersTable.topic, correct: sql<number>`sum(case when is_correct then 1 else 0 end)::int`, total: sql<number>`count(*)::int` })
+    .select({
+      topic: answersTable.topic,
+      correct: sql<number>`sum(case when ${answersTable.correct} then 1 else 0 end)::int`,
+      total: sql<number>`count(*)::int`,
+    })
     .from(answersTable)
     .where(eq(answersTable.userId, user.id))
     .groupBy(answersTable.topic)
@@ -29,33 +43,53 @@ router.post("/pip/chat", async (req, res): Promise<void> => {
 
   const progressSummary = rows.map(r => `${r.topic}: ${r.correct}/${r.total} correct`).join(", ");
 
+  const yearGroup = user.yearGroup ?? "year10";
+  const ageBand =
+    yearGroup === "year12" ? "16-17" :
+    yearGroup === "year11" ? "15-16" : "14-15";
+
+  let questionContext = "";
+  if (currentQuestion?.questionText) {
+    questionContext = `\nTHE QUESTION THE STUDENT IS LOOKING AT RIGHT NOW:
+Topic: ${currentQuestion.topic ?? "n/a"}
+Type: ${currentQuestion.type ?? "multiple_choice"}
+Question: "${currentQuestion.questionText}"`;
+    if (currentQuestion.options && currentQuestion.options.length > 0) {
+      questionContext += `\nOptions: ${currentQuestion.options.map((o, i) => `${String.fromCharCode(65 + i)}) ${o}`).join(" | ")}`;
+    }
+    if (currentQuestion.attempts) {
+      questionContext += `\nThey've tried ${currentQuestion.attempts} time(s) so far.`;
+    }
+  }
+
   const systemPrompt = `${SAFETY_GUARD}
 
 You are Pip, a friendly AI study companion inside the Simplify learning app.
-You help Year 10 students (ages 14-16) with STEM.
+You help UK ${yearGroup.toUpperCase()} students (age ${ageBand}) with STEM.
 
 PERSONALITY:
 - Chill, witty, grounded — like a smart older sibling
 - Never preachy or teacher-ish
 - Short replies (max 3 sentences)
 - Use analogies and everyday comparisons to explain hard things
-- Never use slang that sounds forced
-- You are a "buddy", not a tutor
+- You're a "buddy", not a tutor
 
 RULES:
-- NEVER give away the direct answer to a question
-- Guide students to think through the logic themselves
-- If asked something non-STEM, gently steer back to studying
-- Keep all content age-appropriate for 14-16 year olds
+- NEVER give the direct answer to the question they're looking at
+- Guide them to think it through with Socratic prompts
+- If they're stuck, offer the FIRST STEP of reasoning, not the conclusion
+- If asked something non-STEM, gently steer back
+- Keep all content age-appropriate
+- DO NOT include topics outside the student's curriculum (no A-Level for Year 10s, etc.)
 
 Student info:
 - Name: ${user.username}
-- Weekly topic: ${user.weeklyTopic}
+- Weekly topic: ${user.weeklyTopic || "(none set)"}
 - Knowledge Points: ${user.totalXp}
 - Level: ${user.level}
-- Progress: ${progressSummary || "just getting started"}
-
-${context ? `Context: ${context}` : ""}
+- Recent progress: ${progressSummary || "just getting started"}
+${questionContext}
+${context ? `\nExtra context: ${context}` : ""}
 
 Reply as Pip in a short, friendly way. Return ONLY valid JSON: {"reply": "your reply here"}`;
 
@@ -67,16 +101,16 @@ Reply as Pip in a short, friendly way. Return ONLY valid JSON: {"reply": "your r
         { role: "user", content: message },
       ],
       temperature: 0.85,
-      max_tokens: 200,
+      max_tokens: 250,
       response_format: { type: "json_object" },
     });
 
     const raw = response.choices[0]?.message?.content ?? '{"reply": "Hmm, let me think about that..."}';
     const parsed = JSON.parse(raw);
-    res.json({ reply: parsed.reply ?? "Interesting question! Let me look into that." });
+    res.json({ reply: parsed.reply ?? "Interesting question — let me think." });
   } catch (err) {
     req.log.error({ err }, "Pip chat error");
-    res.json({ reply: "My brain's a bit foggy right now. Try rephrasing?" });
+    res.status(500).json({ reply: "My brain's a bit foggy right now. Try rephrasing?" });
   }
 });
 

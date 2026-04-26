@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
 import {
@@ -13,7 +13,24 @@ import {
 } from "@workspace/api-client-react";
 import { clearToken, isLoggedIn } from "@/lib/auth";
 import BottomNav from "@/components/BottomNav";
-import { LogOut, ChevronDown, ChevronUp } from "lucide-react";
+import { LogOut, Flame, Target, Sparkles, BookOpen, ArrowRight } from "lucide-react";
+
+const SUBJECT_COLORS = {
+  chemistry: { from: "hsl(191 85% 55%)", to: "hsl(220 70% 60%)", icon: "🧪", label: "Chemistry" },
+  physics:   { from: "hsl(38 90% 60%)",  to: "hsl(15 85% 60%)",  icon: "⚛️", label: "Physics" },
+  biology:   { from: "hsl(158 60% 55%)", to: "hsl(180 50% 50%)", icon: "🧬", label: "Biology" },
+  math:      { from: "hsl(270 80% 65%)", to: "hsl(320 80% 65%)", icon: "📐", label: "Maths" },
+  general:   { from: "hsl(320 80% 65%)", to: "hsl(270 80% 65%)", icon: "✨", label: "STEM" },
+} as const;
+
+function detectSubject(topic: string): keyof typeof SUBJECT_COLORS {
+  const t = topic.toLowerCase();
+  if (/(ionic|atom|chemistry|bond|reaction|periodic|acid|electron|molecule|element|compound)/.test(t)) return "chemistry";
+  if (/(force|wave|physics|circuit|electric|gravity|motion|energy|magnet|light|optics|mechanic)/.test(t)) return "physics";
+  if (/(cell|biology|genetic|photo|enzyme|organ|dna|evolution|ecosystem|respiration|protein)/.test(t)) return "biology";
+  if (/(quadratic|trig|math|algebra|calc|geometry|equation|graph|fraction|number|stat)/.test(t)) return "math";
+  return "general";
+}
 
 function KPBar({ kp, level }: { kp: number; level: number }) {
   const xpForLevel = (l: number) => l * l * 100;
@@ -24,58 +41,91 @@ function KPBar({ kp, level }: { kp: number; level: number }) {
     <div>
       <div className="flex justify-between text-xs mb-1.5" style={{ color: "hsl(240 5% 50%)" }}>
         <span>Level {level}</span>
-        <span>{current} / {needed} KP</span>
+        <span>{Math.max(0, current)} / {needed} KP</span>
       </div>
-      <div className="h-1.5 rounded-full" style={{ background: "rgba(255,255,255,0.06)" }}>
+      <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.06)" }}>
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${pct}%` }}
           transition={{ duration: 1.2, ease: "easeOut" }}
           className="h-full rounded-full"
-          style={{ background: "linear-gradient(90deg, hsl(158 60% 55%), hsl(191 85% 58%))" }}
+          style={{ background: "linear-gradient(90deg, hsl(270 80% 70%), hsl(191 85% 55%), hsl(320 80% 70%))" }}
         />
       </div>
     </div>
   );
 }
 
-function ModuleCard({ topic, accuracy, level, totalAnswered, correctAnswers, onStudy }: {
-  topic: string; accuracy: number; level: number; totalAnswered: number; correctAnswers: number; onStudy: () => void;
+function StatPill({ icon, value, label, color, big = false }: {
+  icon: React.ReactNode; value: string | number; label: string; color: string; big?: boolean;
 }) {
-  const pct = Math.round(accuracy * 100);
-  const barColor = pct >= 80 ? "hsl(158 60% 55%)" : pct >= 50 ? "hsl(191 85% 55%)" : "hsl(38 90% 58%)";
   return (
     <motion.div
       whileHover={{ y: -2 }}
-      onClick={onStudy}
-      className="rounded-2xl p-5 cursor-pointer transition-all"
+      className={`rounded-2xl ${big ? "p-5" : "p-4"} relative overflow-hidden`}
       style={{
-        background: "rgba(255,255,255,0.04)",
-        border: "1px solid rgba(255,255,255,0.07)",
-        boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
+        background: `linear-gradient(135deg, ${color}20, ${color}08)`,
+        border: `1px solid ${color}30`,
+        boxShadow: `0 4px 20px ${color}10`,
+      }}
+    >
+      <div className="absolute -top-4 -right-4 w-20 h-20 rounded-full opacity-30"
+        style={{ background: `radial-gradient(circle, ${color}, transparent 70%)` }} />
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-2">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: `${color}25`, color }}>
+            {icon}
+          </div>
+        </div>
+        <p className={`font-bold leading-none mb-1 ${big ? "text-3xl" : "text-2xl"}`} style={{ color }}>{value}</p>
+        <p className="text-[11px] font-medium" style={{ color: "hsl(240 5% 60%)" }}>{label}</p>
+      </div>
+    </motion.div>
+  );
+}
+
+function ModuleTile({ topic, accuracy, level, totalAnswered, onStudy }: {
+  topic: string; accuracy: number; level: number; totalAnswered: number; onStudy: () => void;
+}) {
+  const subject = SUBJECT_COLORS[detectSubject(topic)];
+  const pct = Math.round(accuracy * 100);
+  return (
+    <motion.div
+      whileHover={{ y: -2, scale: 1.005 }}
+      whileTap={{ scale: 0.99 }}
+      onClick={onStudy}
+      className="rounded-2xl p-4 cursor-pointer relative overflow-hidden group"
+      style={{
+        background: `linear-gradient(135deg, ${subject.from}18, ${subject.to}08)`,
+        border: `1px solid ${subject.from}30`,
+        boxShadow: `0 4px 20px ${subject.from}10`,
       }}
       data-testid="module-card"
     >
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <p className="font-semibold text-sm mb-0.5" style={{ color: "hsl(220 14% 85%)" }}>{topic}</p>
-          <p className="text-xs" style={{ color: "hsl(240 5% 45%)" }}>Level {level} · {totalAnswered} questions</p>
+      <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full opacity-25"
+        style={{ background: `radial-gradient(circle, ${subject.from}, transparent 70%)` }} />
+      <div className="relative z-10 flex items-center gap-3">
+        <div className="w-11 h-11 rounded-xl flex items-center justify-center text-xl flex-shrink-0"
+          style={{ background: `linear-gradient(135deg, ${subject.from}, ${subject.to})` }}>
+          {subject.icon}
         </div>
-        <span
-          className="text-xs font-semibold px-2 py-0.5 rounded-full"
-          style={{ background: `${barColor}18`, color: barColor }}
-        >
-          {pct}%
-        </span>
-      </div>
-      <div className="h-1 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.06)" }}>
-        <motion.div
-          initial={{ width: 0 }}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 1, ease: "easeOut" }}
-          className="h-full rounded-full"
-          style={{ background: barColor, boxShadow: `0 0 8px ${barColor}60` }}
-        />
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold text-sm truncate" style={{ color: "hsl(220 14% 90%)" }}>{topic}</p>
+          <div className="flex items-center gap-2 mt-1">
+            <span className="text-[10px] font-medium" style={{ color: "hsl(240 5% 55%)" }}>
+              Level {level} · {totalAnswered} qs
+            </span>
+            <span className="text-[10px] font-bold" style={{ color: subject.from }}>
+              {pct}%
+            </span>
+          </div>
+          <div className="h-1 mt-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.06)" }}>
+            <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, ease: "easeOut" }}
+              className="h-full rounded-full" style={{ background: `linear-gradient(90deg, ${subject.from}, ${subject.to})` }} />
+          </div>
+        </div>
+        <ArrowRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" style={{ color: subject.from }} />
       </div>
     </motion.div>
   );
@@ -83,7 +133,6 @@ function ModuleCard({ topic, accuracy, level, totalAnswered, correctAnswers, onS
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
-  const [showStats, setShowStats] = useState(false);
 
   useEffect(() => { if (!isLoggedIn()) navigate("/login"); }, [navigate]);
 
@@ -106,80 +155,168 @@ export default function Dashboard() {
   }
 
   const accuracyPct = progress ? Math.round(progress.overallAccuracy * 100) : 0;
+  const featuredTopic = user?.weeklyTopic || (topics && topics[0]?.topic) || "STEM";
+  const featuredSubject = SUBJECT_COLORS[detectSubject(featuredTopic)];
 
   return (
-    <div className="min-h-screen pb-20" style={{ background: "#1A1A1B" }}>
-      <div className="fixed inset-0 pointer-events-none" style={{
-        background: "radial-gradient(ellipse 70% 40% at 50% -5%, rgba(20,178,220,0.04) 0%, transparent 60%)",
-      }} />
+    <div className="min-h-screen pb-24" style={{ background: "#1A1A1B" }}>
+      {/* Ambient color blobs */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute -top-20 -left-20 w-[400px] h-[400px] rounded-full"
+          style={{ background: "radial-gradient(circle, rgba(168,85,247,0.10) 0%, transparent 70%)", filter: "blur(40px)" }} />
+        <div className="absolute top-40 -right-20 w-[400px] h-[400px] rounded-full"
+          style={{ background: "radial-gradient(circle, rgba(20,178,220,0.10) 0%, transparent 70%)", filter: "blur(40px)" }} />
+        <div className="absolute bottom-40 left-1/3 w-[300px] h-[300px] rounded-full"
+          style={{ background: "radial-gradient(circle, rgba(236,72,153,0.06) 0%, transparent 70%)", filter: "blur(40px)" }} />
+      </div>
 
       {/* Header */}
       <header className="sticky top-0 z-20 px-5 pt-6 pb-4" style={{ background: "rgba(26,26,27,0.85)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-xs font-medium mb-0.5" style={{ color: "hsl(240 5% 45%)" }}>
-              {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+            <p className="text-[10px] font-semibold tracking-widest mb-0.5" style={{ color: "hsl(240 5% 50%)" }}>
+              {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).toUpperCase()}
             </p>
             <h1 className="text-xl font-semibold" style={{ color: "hsl(220 14% 88%)" }}>
-              Hey, <span style={{ color: "hsl(191 85% 55%)" }}>{user?.username}</span>
+              Hey,{" "}
+              <span style={{
+                background: "linear-gradient(135deg, hsl(270 80% 70%), hsl(191 85% 60%))",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+              }}>{user?.username}</span>
             </h1>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="text-right">
-              <p className="text-xs" style={{ color: "hsl(240 5% 45%)" }}>Knowledge Points</p>
-              <p className="text-sm font-bold" style={{ color: "hsl(191 85% 55%)" }}>{user?.totalXp?.toLocaleString() ?? "0"}</p>
-            </div>
-            <button onClick={handleLogout} className="p-2 rounded-lg transition-all" style={{ color: "hsl(240 5% 45%)" }} data-testid="button-logout">
-              <LogOut size={16} />
-            </button>
-          </div>
+          <button onClick={handleLogout} className="p-2 rounded-lg transition-all"
+            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(240 5% 60%)" }}
+            data-testid="button-logout">
+            <LogOut size={14} />
+          </button>
         </div>
         <KPBar kp={user?.totalXp ?? 0} level={user?.level ?? 1} />
       </header>
 
-      <div className="px-5 pt-5 relative z-10 space-y-5">
+      <div className="px-5 pt-5 relative z-10 space-y-4">
 
-        {/* Focus session CTA */}
+        {/* Bento stat tiles */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+          className="grid grid-cols-3 gap-3"
+        >
+          <StatPill
+            icon={<Flame size={16} />}
+            value={user?.streak ?? 0}
+            label={`Day${user?.streak === 1 ? "" : "s"} streak`}
+            color="hsl(15 85% 60%)"
+          />
+          <StatPill
+            icon={<Target size={16} />}
+            value={`${accuracyPct}%`}
+            label="Accuracy"
+            color="hsl(191 85% 55%)"
+          />
+          <StatPill
+            icon={<Sparkles size={16} />}
+            value={progress?.totalAnswered ?? 0}
+            label="Questions"
+            color="hsl(270 80% 65%)"
+          />
+        </motion.div>
+
+        {/* Featured Focus Session — large gradient card */}
         <motion.button
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.98 }}
+          transition={{ delay: 0.05 }}
+          whileHover={{ scale: 1.005, y: -2 }}
+          whileTap={{ scale: 0.99 }}
           onClick={() => navigate("/study")}
-          className="w-full rounded-2xl p-5 text-left btn-elevate"
+          className="w-full rounded-2xl p-5 text-left btn-elevate relative overflow-hidden"
           style={{
-            background: "linear-gradient(135deg, hsl(158 55% 22%), hsl(191 70% 20%))",
-            border: "1px solid rgba(20,178,220,0.2)",
+            background: `linear-gradient(135deg, ${featuredSubject.from}, ${featuredSubject.to})`,
+            boxShadow: `0 8px 32px ${featuredSubject.from}40`,
           }}
           data-testid="button-focus-session"
         >
-          <p className="text-xs font-medium mb-1" style={{ color: "hsl(191 85% 55%)", letterSpacing: "0.08em" }}>READY?</p>
-          <p className="text-lg font-semibold" style={{ color: "hsl(220 14% 90%)" }}>Begin Focus Session</p>
-          <p className="text-sm mt-1" style={{ color: "hsl(240 5% 55%)" }}>
-            {user?.weeklyTopic ? `5 AI puzzles · ${user.weeklyTopic}` : "5 AI-generated puzzles on your topic"}
-          </p>
+          <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full opacity-20"
+            style={{ background: "radial-gradient(circle, white, transparent 70%)" }} />
+          <div className="relative z-10 flex items-center gap-4">
+            <div className="text-4xl">{featuredSubject.icon}</div>
+            <div className="flex-1">
+              <p className="text-[10px] font-bold tracking-widest mb-0.5" style={{ color: "rgba(255,255,255,0.7)" }}>
+                THIS WEEK · {featuredSubject.label.toUpperCase()}
+              </p>
+              <p className="text-lg font-bold mb-0.5" style={{ color: "white" }}>{featuredTopic}</p>
+              <p className="text-xs" style={{ color: "rgba(255,255,255,0.85)" }}>
+                Begin Focus Session — 5 puzzles
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.2)" }}>
+              <ArrowRight size={18} color="white" />
+            </div>
+          </div>
         </motion.button>
 
-        {/* Module cards */}
+        {/* Quick links */}
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}
+          className="grid grid-cols-2 gap-3">
+          <button
+            onClick={() => navigate("/library")}
+            className="rounded-2xl p-4 text-left flex items-center gap-3 transition-all"
+            style={{
+              background: "linear-gradient(135deg, rgba(245,158,11,0.12), rgba(245,138,101,0.06))",
+              border: "1px solid rgba(245,158,11,0.25)",
+            }}
+            data-testid="link-library"
+          >
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center"
+              style={{ background: "rgba(245,158,11,0.2)" }}>
+              <BookOpen size={16} color="hsl(38 90% 60%)" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold" style={{ color: "hsl(220 14% 85%)" }}>Topic Library</p>
+              <p className="text-[10px]" style={{ color: "hsl(240 5% 55%)" }}>Browse all subjects</p>
+            </div>
+          </button>
+          <button
+            onClick={() => navigate("/leaderboard")}
+            className="rounded-2xl p-4 text-left flex items-center gap-3 transition-all"
+            style={{
+              background: "linear-gradient(135deg, rgba(236,72,153,0.12), rgba(168,85,247,0.06))",
+              border: "1px solid rgba(236,72,153,0.25)",
+            }}
+            data-testid="link-leaderboard"
+          >
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center"
+              style={{ background: "rgba(236,72,153,0.2)" }}>
+              🏆
+            </div>
+            <div>
+              <p className="text-xs font-semibold" style={{ color: "hsl(220 14% 85%)" }}>Leaderboard</p>
+              <p className="text-[10px]" style={{ color: "hsl(240 5% 55%)" }}>Sprint rankings</p>
+            </div>
+          </button>
+        </motion.div>
+
+        {/* Module list */}
         {topics && topics.length > 0 && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}>
-            <h2 className="text-xs font-semibold tracking-widest mb-3" style={{ color: "hsl(240 5% 45%)" }}>YOUR MODULES</h2>
-            <div className="space-y-3">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="pt-2">
+            <h2 className="text-[10px] font-bold tracking-widest mb-3" style={{ color: "hsl(240 5% 50%)" }}>
+              YOUR MODULES
+            </h2>
+            <div className="space-y-2.5">
               {topics.map((t, i) => (
                 <motion.div
                   key={t.topic}
                   initial={{ opacity: 0, x: -8 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.15 + i * 0.06 }}
+                  transition={{ delay: 0.15 + i * 0.05 }}
                 >
-                  <ModuleCard
+                  <ModuleTile
                     topic={t.topic}
                     accuracy={t.accuracy}
                     level={t.level}
                     totalAnswered={t.totalAnswered}
-                    correctAnswers={t.correctAnswers}
-                    onStudy={() => navigate("/study")}
+                    onStudy={() => navigate(`/study?topic=${encodeURIComponent(t.topic)}`)}
                   />
                 </motion.div>
               ))}
@@ -187,60 +324,30 @@ export default function Dashboard() {
           </motion.div>
         )}
 
-        {/* Detailed stats toggle */}
-        {progress && (
-          <div>
-            <button
-              onClick={() => setShowStats(s => !s)}
-              className="w-full flex items-center justify-between py-3 text-sm transition-all"
-              style={{ color: "hsl(240 5% 50%)" }}
-              data-testid="button-toggle-stats"
-            >
-              <span className="text-xs font-semibold tracking-widest">DETAILED PROGRESS</span>
-              {showStats ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </button>
-
-            {showStats && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="grid grid-cols-2 gap-3 pb-2"
-              >
-                {[
-                  { label: "Overall Accuracy", value: `${accuracyPct}%` },
-                  { label: "Topics Studied", value: progress.topicsStudied },
-                  { label: "Streak", value: `${user?.streak ?? 0} days` },
-                  { label: "Sessions", value: progress.totalAnswered ?? 0 },
-                ].map(s => (
-                  <div
-                    key={s.label}
-                    className="rounded-xl p-4"
-                    style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}
-                  >
-                    <p className="text-xl font-bold mb-0.5" style={{ color: "hsl(220 14% 85%)" }}>{s.value}</p>
-                    <p className="text-xs" style={{ color: "hsl(240 5% 45%)" }}>{s.label}</p>
-                  </div>
-                ))}
-              </motion.div>
-            )}
-          </div>
-        )}
-
         {/* Weak spots */}
         {weakSpots && weakSpots.length > 0 && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
-            <h2 className="text-xs font-semibold tracking-widest mb-3" style={{ color: "hsl(240 5% 45%)" }}>NEEDS WORK</h2>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }} className="pt-2">
+            <h2 className="text-[10px] font-bold tracking-widest mb-3" style={{ color: "hsl(38 90% 60%)" }}>
+              NEEDS WORK
+            </h2>
             <div className="flex flex-wrap gap-2">
-              {weakSpots.map(w => (
-                <span
-                  key={w.topic}
-                  className="text-xs px-3 py-1.5 rounded-full"
-                  style={{ background: "rgba(251,146,60,0.08)", border: "1px solid rgba(251,146,60,0.2)", color: "hsl(38 90% 65%)" }}
-                >
-                  {w.topic} · {Math.round(w.accuracy * 100)}%
-                </span>
-              ))}
+              {weakSpots.map(w => {
+                const c = SUBJECT_COLORS[detectSubject(w.topic)];
+                return (
+                  <button
+                    key={w.topic}
+                    onClick={() => navigate(`/study?topic=${encodeURIComponent(w.topic)}`)}
+                    className="text-xs px-3 py-1.5 rounded-full transition-all"
+                    style={{
+                      background: `${c.from}15`,
+                      border: `1px solid ${c.from}40`,
+                      color: c.from,
+                    }}
+                  >
+                    {w.topic} · {Math.round(w.accuracy * 100)}%
+                  </button>
+                );
+              })}
             </div>
           </motion.div>
         )}

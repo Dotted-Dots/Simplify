@@ -18,6 +18,22 @@ function levelFromXp(xp: number): number {
   return Math.floor(Math.sqrt(xp / 100)) + 1;
 }
 
+function startOfDay(d: Date): Date {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
+}
+
+function calculateStreak(currentStreak: number, lastStreakDate: Date | null): number {
+  const today = startOfDay(new Date());
+  if (!lastStreakDate) return 1;
+  const last = startOfDay(new Date(lastStreakDate));
+  const diffDays = Math.round((today.getTime() - last.getTime()) / 86400000);
+  if (diffDays === 0) return currentStreak;        // already counted today
+  if (diffDays === 1) return currentStreak + 1;    // consecutive day
+  return 1;                                         // streak broken, reset
+}
+
 router.post("/progress", async (req, res): Promise<void> => {
   const user = await getUserFromRequest(req as Parameters<typeof getUserFromRequest>[0]);
   if (!user) {
@@ -36,6 +52,10 @@ router.post("/progress", async (req, res): Promise<void> => {
   const newTotalXp = user.totalXp + xpEarned;
   const newLevel = levelFromXp(newTotalXp);
 
+  // Update streak based on activity dates
+  const newStreak = calculateStreak(user.streak, user.lastStreakDate);
+  const today = startOfDay(new Date());
+
   const [answer] = await db.insert(answersTable).values({
     userId: user.id,
     questionId,
@@ -46,15 +66,15 @@ router.post("/progress", async (req, res): Promise<void> => {
     xpEarned,
   }).returning();
 
-  if (xpEarned > 0 || newLevel > user.level) {
-    await db.update(usersTable)
-      .set({
-        totalXp: newTotalXp,
-        level: newLevel,
-        lastActiveAt: new Date(),
-      })
-      .where(eq(usersTable.id, user.id));
-  }
+  await db.update(usersTable)
+    .set({
+      totalXp: newTotalXp,
+      level: newLevel,
+      streak: newStreak,
+      lastStreakDate: today,
+      lastActiveAt: new Date(),
+    })
+    .where(eq(usersTable.id, user.id));
 
   res.status(201).json({
     id: answer.id,
@@ -180,7 +200,6 @@ router.get("/progress/weak-spots", async (req, res): Promise<void> => {
   res.json(topics);
 });
 
-// Update the user's weekly topic (e.g. after Google sign-in)
 router.post("/progress/set-topic", async (req, res): Promise<void> => {
   const user = await getUserFromRequest(req as Parameters<typeof getUserFromRequest>[0]);
   if (!user) {

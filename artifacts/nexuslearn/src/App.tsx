@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
+import ForgotPassword from "@/pages/ForgotPassword";
 import Dashboard from "@/pages/Dashboard";
 import Study from "@/pages/Study";
 import Boss from "@/pages/Boss";
@@ -43,6 +44,7 @@ function AnimatedRouter() {
           <Route path="/" component={Landing} />
           <Route path="/login" component={Login} />
           <Route path="/register" component={Register} />
+          <Route path="/forgot-password" component={ForgotPassword} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/study" component={Study} />
           <Route path="/boss" component={Boss} />

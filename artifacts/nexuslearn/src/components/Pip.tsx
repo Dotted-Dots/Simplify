@@ -8,19 +8,30 @@ const DASHBOARD_MESSAGES = [
   "Hey! Ready to pick up where you left off?",
   "You're on a roll. One focused session and your skills compound.",
   "The more you study, the better I get at helping you. Let's go.",
-  "I've spotted a few weak areas worth polishing. Hit 'Begin Focus Session' when ready.",
+  "Hit 'Begin Focus Session' when you're ready — I've got hints lined up.",
   "Consistency beats intensity. Even 10 minutes today adds up.",
 ];
 
-// Blob morph paths — all 4-segment cubic bezier, same structure
-const BLOB_IDLE   = "M26 6 C38 2 52 14 52 28 C52 42 40 54 28 52 C14 52 2 42 4 28 C4 14 14 10 26 6 Z";
-const BLOB_VAR1   = "M28 8 C40 4 54 16 50 30 C46 44 38 54 24 50 C10 48 2 38 4 24 C8 10 16 12 28 8 Z";
-const BLOB_VAR2   = "M24 4 C38 2 52 12 52 26 C52 40 42 56 28 52 C16 54 2 44 6 28 C4 12 12 6 24 4 Z";
-const BLOB_HAPPY1 = "M30 4 C44 2 56 14 54 28 C52 44 42 58 26 54 C12 52 0 40 2 26 C4 12 16 6 30 4 Z";
-const BLOB_HAPPY2 = "M26 4 C40 0 58 12 56 28 C54 44 40 58 26 54 C10 52 -2 42 2 26 C6 10 12 8 26 4 Z";
+const CONTEXT_KEY = "pip_current_question";
+
+type CurrentQuestion = {
+  questionText?: string;
+  options?: string[];
+  topic?: string;
+  type?: string;
+  attempts?: number;
+};
+
+function readCurrentQuestion(): CurrentQuestion | null {
+  try {
+    const raw = localStorage.getItem(CONTEXT_KEY);
+    return raw ? JSON.parse(raw) as CurrentQuestion : null;
+  } catch { return null; }
+}
 
 async function askPip(message: string, context?: string): Promise<string> {
   const token = localStorage.getItem("nexuslearn_token");
+  const currentQuestion = readCurrentQuestion();
   try {
     const res = await fetch("/api/pip/chat", {
       method: "POST",
@@ -28,7 +39,7 @@ async function askPip(message: string, context?: string): Promise<string> {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ message, context }),
+      body: JSON.stringify({ message, context, currentQuestion }),
     });
     const data = await res.json();
     return data.reply ?? "Hmm, let me think...";
@@ -37,104 +48,101 @@ async function askPip(message: string, context?: string): Promise<string> {
   }
 }
 
+/**
+ * Pip — a cute friendly creature.
+ * Cleaner shape, single warm gradient, expressive eyes with shine.
+ * No more chaotic blob morphing — just a gentle wobble + breathing scale.
+ */
 export function PipAvatar({ size = 40, mode = "idle" }: { size?: number; mode?: "idle" | "happy" | "thinking" }) {
-  const idleSeq = [BLOB_IDLE, BLOB_VAR1, BLOB_VAR2, BLOB_IDLE];
-  const happySeq = [BLOB_IDLE, BLOB_HAPPY1, BLOB_HAPPY2, BLOB_HAPPY1, BLOB_VAR1, BLOB_HAPPY2, BLOB_VAR2, BLOB_IDLE];
+  const uid = String(size) + "-" + mode;
+  const isHappy = mode === "happy";
 
   return (
     <svg width={size} height={size} viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" overflow="visible">
       <defs>
-        <radialGradient id={`pipGrad-${size}`} cx="38%" cy="28%" r="72%" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="56" y2="56">
-          <stop offset="0%"   stopColor="#c084fc" />
-          <stop offset="42%"  stopColor="#22d3ee" />
-          <stop offset="100%" stopColor="#f472b6" />
+        <linearGradient id={`pipBody-${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#c084fc" />
+          <stop offset="55%" stopColor="#a855f7" />
+          <stop offset="100%" stopColor="#ec4899" />
+        </linearGradient>
+        <radialGradient id={`pipShine-${uid}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="white" stopOpacity="0.55" />
+          <stop offset="60%" stopColor="white" stopOpacity="0.1" />
+          <stop offset="100%" stopColor="white" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id={`pipGlow-${size}`} cx="50%" cy="50%" r="60%">
-          <stop offset="0%"   stopColor="#a855f7" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="#06b6d4" stopOpacity="0" />
+        <radialGradient id={`pipGlow-${uid}`} cx="50%" cy="55%" r="60%">
+          <stop offset="0%" stopColor="#a855f7" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
         </radialGradient>
-        <filter id={`pipShadow-${size}`} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="3.5" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
       </defs>
 
-      {/* Glow halo behind blob */}
-      <ellipse
-        cx="28" cy="30" rx="22" ry="20"
-        fill={`url(#pipGlow-${size})`}
-        opacity="0.7"
-      />
+      {/* Soft glow halo */}
+      <ellipse cx="28" cy="32" rx="24" ry="22" fill={`url(#pipGlow-${uid})`} opacity="0.6" />
 
-      {/* Main morphing blob */}
-      <motion.path
-        d={BLOB_IDLE}
-        fill={`url(#pipGrad-${size})`}
-        filter={`url(#pipShadow-${size})`}
-        animate={{ d: mode === "happy" ? happySeq : idleSeq }}
-        transition={{
-          duration: mode === "happy" ? 0.9 : 5,
-          repeat: Infinity,
-          ease: "easeInOut",
-          repeatType: "loop",
-        }}
-      />
-
-      {/* Highlight sheen */}
-      <motion.ellipse
-        cx="21" cy="16" rx="7" ry="4"
-        fill="white" opacity="0.15"
-        animate={{ cx: [21, 22, 20, 21], opacity: [0.15, 0.22, 0.12, 0.15] }}
-        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-      />
-
-      {/* Eyes */}
-      <motion.circle
-        cx="21" cy="25" r={size >= 40 ? 3 : 2}
-        fill="white" opacity="0.92"
-        animate={{ cy: mode === "happy" ? [25, 23, 25, 24, 25] : [25, 24.5, 25] }}
-        transition={{ duration: mode === "happy" ? 0.4 : 3.5, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.circle
-        cx="35" cy="25" r={size >= 40 ? 3 : 2}
-        fill="white" opacity="0.92"
-        animate={{ cy: mode === "happy" ? [25, 23, 25, 24, 25] : [25, 24.5, 25] }}
-        transition={{ duration: mode === "happy" ? 0.4 : 3.5, repeat: Infinity, ease: "easeInOut", delay: 0.15 }}
-      />
-
-      {/* Pupils */}
-      <motion.circle
-        cx="22" cy="26" r={size >= 40 ? 1.5 : 1}
-        fill="rgba(15,10,30,0.85)"
-        animate={{ cx: mode === "happy" ? [22, 21, 23, 22] : [22, 22.5, 21.5, 22] }}
-        transition={{ duration: mode === "happy" ? 0.5 : 4, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.circle
-        cx="36" cy="26" r={size >= 40 ? 1.5 : 1}
-        fill="rgba(15,10,30,0.85)"
-        animate={{ cx: mode === "happy" ? [36, 35, 37, 36] : [36, 36.5, 35.5, 36] }}
-        transition={{ duration: mode === "happy" ? 0.5 : 4, repeat: Infinity, ease: "easeInOut", delay: 0.1 }}
-      />
-
-      {/* Happy smile */}
-      {mode === "happy" && (
-        <motion.path
-          d="M21 33 Q28 38 35 33"
-          stroke="white" strokeWidth="1.6" strokeLinecap="round" fill="none"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 1, 0.8, 1] }}
-          transition={{ duration: 0.3 }}
-          opacity="0.8"
+      {/* Body — slightly squashed sphere shape, gentle breathing */}
+      <motion.g
+        animate={isHappy
+          ? { scale: [1, 1.08, 0.95, 1.06, 1], rotate: [0, -3, 3, -2, 0] }
+          : { scale: [1, 1.02, 1] }
+        }
+        transition={isHappy
+          ? { duration: 0.7, repeat: Infinity, ease: "easeInOut" }
+          : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }
+        }
+        style={{ transformOrigin: "28px 32px" }}
+      >
+        {/* Drop shape — like a cute slime */}
+        <path
+          d="M28 6 C42 6 50 18 50 32 C50 44 40 50 28 50 C16 50 6 44 6 32 C6 18 14 6 28 6 Z"
+          fill={`url(#pipBody-${uid})`}
         />
-      )}
+        {/* Top-left highlight */}
+        <ellipse cx="20" cy="18" rx="10" ry="6" fill={`url(#pipShine-${uid})`} />
 
-      {/* Neutral smile (idle) */}
-      {mode !== "happy" && (
-        <path d="M22 33 Q28 36 34 33" stroke="rgba(255,255,255,0.5)" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-      )}
+        {/* Cheeks (subtle pink blush) */}
+        <ellipse cx="14" cy="34" rx="3.5" ry="2.2" fill="rgba(255,150,180,0.4)" />
+        <ellipse cx="42" cy="34" rx="3.5" ry="2.2" fill="rgba(255,150,180,0.4)" />
+
+        {/* Eyes — clean ovals with shine */}
+        <motion.g
+          animate={isHappy
+            ? { scaleY: [1, 0.2, 1, 0.4, 1] }
+            : { scaleY: [1, 1, 1, 0.1, 1] }
+          }
+          transition={isHappy
+            ? { duration: 0.8, repeat: Infinity, ease: "easeInOut" }
+            : { duration: 5, repeat: Infinity, ease: "easeInOut", times: [0, 0.85, 0.92, 0.96, 1] }
+          }
+          style={{ transformOrigin: "28px 28px" }}
+        >
+          <ellipse cx="20" cy="28" rx="3.3" ry="4" fill="white" />
+          <ellipse cx="36" cy="28" rx="3.3" ry="4" fill="white" />
+          {/* Pupils */}
+          <circle cx="20.5" cy="29" r="1.8" fill="#1a0f2e" />
+          <circle cx="36.5" cy="29" r="1.8" fill="#1a0f2e" />
+          {/* Shine */}
+          <circle cx="21.3" cy="27.5" r="0.8" fill="white" />
+          <circle cx="37.3" cy="27.5" r="0.8" fill="white" />
+        </motion.g>
+
+        {/* Mouth — happy or chill smile */}
+        {isHappy ? (
+          <path
+            d="M22 38 Q28 44 34 38 Q34 42 28 42 Q22 42 22 38 Z"
+            fill="#1a0f2e"
+            opacity="0.8"
+          />
+        ) : (
+          <path
+            d="M24 39 Q28 42 32 39"
+            stroke="#1a0f2e"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            fill="none"
+            opacity="0.6"
+          />
+        )}
+      </motion.g>
     </svg>
   );
 }
@@ -184,6 +192,14 @@ export default function Pip() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Keep messages clean when navigating away
+  useEffect(() => {
+    if (!location.startsWith("/study")) {
+      // Clear the Pip context once user leaves study area
+      try { localStorage.removeItem(CONTEXT_KEY); } catch {}
+    }
+  }, [location]);
+
   async function send() {
     const text = input.trim();
     if (!text || loading) return;
@@ -216,12 +232,12 @@ export default function Pip() {
             transition={{ duration: 0.25 }}
             className="pointer-events-auto max-w-[220px] rounded-2xl rounded-br-sm px-4 py-3 text-sm leading-snug"
             style={{
-              background: "rgba(255,255,255,0.07)",
+              background: "rgba(168,85,247,0.12)",
               backdropFilter: "blur(12px)",
               WebkitBackdropFilter: "blur(12px)",
-              border: "1px solid rgba(255,255,255,0.1)",
+              border: "1px solid rgba(168,85,247,0.25)",
               color: "hsl(220 14% 88%)",
-              boxShadow: "0 8px 32px rgba(0,0,0,0.35)",
+              boxShadow: "0 8px 32px rgba(168,85,247,0.2)",
             }}
           >
             {bubble}
@@ -239,18 +255,24 @@ export default function Pip() {
             transition={{ duration: 0.25 }}
             className="pointer-events-auto w-72 rounded-2xl flex flex-col overflow-hidden"
             style={{
-              background: "rgba(30,30,32,0.88)",
-              backdropFilter: "blur(16px)",
-              WebkitBackdropFilter: "blur(16px)",
-              border: "1px solid rgba(255,255,255,0.09)",
-              boxShadow: "0 16px 48px rgba(0,0,0,0.5)",
+              background: "rgba(30,28,42,0.92)",
+              backdropFilter: "blur(20px)",
+              WebkitBackdropFilter: "blur(20px)",
+              border: "1px solid rgba(168,85,247,0.2)",
+              boxShadow: "0 16px 48px rgba(0,0,0,0.5), 0 0 32px rgba(168,85,247,0.15)",
             }}
           >
-            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-white/[0.06]">
-              <PipAvatar size={28} mode={mode} />
+            <div className="flex items-center gap-2.5 px-4 py-3" style={{ borderBottom: "1px solid rgba(168,85,247,0.15)" }}>
+              <PipAvatar size={32} mode={mode} />
               <div>
-                <p className="text-sm font-semibold" style={{ color: "hsl(191 85% 55%)" }}>Pip</p>
-                <p className="text-xs" style={{ color: "hsl(240 5% 55%)" }}>Study companion</p>
+                <p className="text-sm font-semibold" style={{
+                  background: "linear-gradient(90deg, hsl(270 80% 70%), hsl(320 80% 70%))",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                }}>Pip</p>
+                <p className="text-[10px]" style={{ color: "hsl(240 5% 55%)" }}>
+                  {location.startsWith("/study") ? "Watching your question" : "Study buddy"}
+                </p>
               </div>
               <button onClick={() => setOpen(false)} className="ml-auto text-muted-foreground hover:text-foreground transition-colors">
                 <X size={14} />
@@ -259,8 +281,10 @@ export default function Pip() {
 
             <div className="flex-1 overflow-y-auto max-h-60 px-3 py-3 space-y-2" style={{ scrollbarWidth: "none" }}>
               {messages.length === 0 && (
-                <p className="text-xs text-center py-4" style={{ color: "hsl(240 5% 50%)" }}>
-                  Ask me anything about your study topic.
+                <p className="text-xs text-center py-4 px-2 leading-relaxed" style={{ color: "hsl(240 5% 50%)" }}>
+                  {location.startsWith("/study")
+                    ? "I can see the question. Ask anything — I won't spoil the answer."
+                    : "Ask me anything about your study topic."}
                 </p>
               )}
               {messages.map((m, i) => (
@@ -269,8 +293,8 @@ export default function Pip() {
                     className="max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-snug"
                     style={
                       m.from === "pip"
-                        ? { background: "rgba(255,255,255,0.06)", color: "hsl(220 14% 85%)" }
-                        : { background: "hsl(191 85% 55%)", color: "hsl(240 3% 8%)" }
+                        ? { background: "rgba(168,85,247,0.1)", border: "1px solid rgba(168,85,247,0.15)", color: "hsl(220 14% 85%)" }
+                        : { background: "linear-gradient(135deg, hsl(270 80% 60%), hsl(320 80% 60%))", color: "white" }
                     }
                   >
                     {m.text}
@@ -279,10 +303,10 @@ export default function Pip() {
               ))}
               {loading && (
                 <div className="flex justify-start">
-                  <div className="rounded-2xl px-3 py-2" style={{ background: "rgba(255,255,255,0.06)" }}>
+                  <div className="rounded-2xl px-3 py-2" style={{ background: "rgba(168,85,247,0.1)" }}>
                     <motion.div animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1, repeat: Infinity }} className="flex gap-1">
                       {[0, 1, 2].map(i => (
-                        <div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: "hsl(270 80% 70%)", animationDelay: `${i * 0.15}s` }} />
+                        <div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: "hsl(270 80% 70%)" }} />
                       ))}
                     </motion.div>
                   </div>
@@ -291,7 +315,7 @@ export default function Pip() {
               <div ref={messagesEndRef} />
             </div>
 
-            <div className="px-3 py-2.5 border-t border-white/[0.06] flex gap-2">
+            <div className="px-3 py-2.5 flex gap-2" style={{ borderTop: "1px solid rgba(168,85,247,0.15)" }}>
               <input
                 ref={inputRef}
                 value={input}
@@ -314,18 +338,15 @@ export default function Pip() {
       {/* Pip avatar — floats gently, dances when celebrating */}
       <motion.button
         onClick={() => { setOpen(o => !o); setBubble(null); }}
-        className="pointer-events-auto w-16 h-16 flex items-center justify-center"
-        style={{ filter: "drop-shadow(0 6px 20px rgba(168,85,247,0.4))" }}
+        className="pointer-events-auto w-14 h-14 flex items-center justify-center"
+        style={{ filter: "drop-shadow(0 6px 18px rgba(168,85,247,0.45))" }}
         aria-label="Open Pip"
         data-testid="pip-button"
         animate={celebrating ? {
-          y: [0, -18, 4, -14, 2, -8, 0],
-          rotate: [0, -12, 12, -8, 8, -4, 0],
-          scale: [1, 1.2, 0.92, 1.15, 0.95, 1.08, 1],
+          y: [0, -16, 4, -12, 2, -6, 0],
+          rotate: [0, -10, 10, -7, 7, -3, 0],
         } : {
-          y: [0, -6, 0],
-          rotate: [0, 0, 0],
-          scale: [1, 1, 1],
+          y: [0, -5, 0],
         }}
         transition={celebrating ? {
           duration: 1.0,
@@ -339,7 +360,7 @@ export default function Pip() {
         whileHover={!celebrating ? { scale: 1.1 } : {}}
         whileTap={!celebrating ? { scale: 0.93 } : {}}
       >
-        <PipAvatar size={62} mode={mode} />
+        <PipAvatar size={52} mode={mode} />
       </motion.button>
     </div>
   );
