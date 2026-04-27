@@ -12,7 +12,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { isLoggedIn } from "@/lib/auth";
 import { useAudio } from "@/hooks/use-audio";
-import { ChevronRight, Home, Send, HelpCircle } from "lucide-react";
+import { ChevronRight, Home, Send, HelpCircle, Sparkles, Check, X, RotateCw } from "lucide-react";
 import { PipAvatar } from "@/components/Pip";
 import Diagram, { type DiagramData } from "@/components/Diagram";
 
@@ -31,6 +31,24 @@ type Question = {
 };
 
 const PIP_CONTEXT_KEY = "pip_current_question";
+const QUESTION_COUNT = 15;
+
+const SUBJECT_THEMES = {
+  chemistry: { name: "Chemistry", emoji: "⚗️", from: "hsl(270 80% 65%)", to: "hsl(290 70% 60%)", accent: "168,85,247", soft: "rgba(168,85,247,0.18)" },
+  physics:   { name: "Physics",   emoji: "⚡", from: "hsl(191 85% 55%)", to: "hsl(220 70% 60%)", accent: "20,178,220",  soft: "rgba(20,178,220,0.18)" },
+  biology:   { name: "Biology",   emoji: "🧬", from: "hsl(158 60% 55%)", to: "hsl(180 50% 50%)", accent: "91,212,156",  soft: "rgba(91,212,156,0.18)" },
+  math:      { name: "Maths",     emoji: "📐", from: "hsl(38 90% 60%)",  to: "hsl(15 85% 60%)",  accent: "245,158,11",  soft: "rgba(245,158,11,0.18)" },
+  general:   { name: "STEM",      emoji: "✨", from: "hsl(320 80% 65%)", to: "hsl(270 80% 65%)", accent: "236,72,153",  soft: "rgba(236,72,153,0.18)" },
+} as const;
+
+function detectSubject(topic: string): keyof typeof SUBJECT_THEMES {
+  const t = topic.toLowerCase();
+  if (/(ionic|atom|chemistry|bond|reaction|periodic|acid|electron|molecule|element|compound|alkali|halogen)/.test(t)) return "chemistry";
+  if (/(force|wave|physics|circuit|electric|gravity|motion|energy|magnet|light|optics|mechanic|momentum|velocity)/.test(t)) return "physics";
+  if (/(cell|biology|genetic|photo|enzyme|organ|dna|evolution|ecosystem|respiration|protein|mitosis|membrane)/.test(t)) return "biology";
+  if (/(quadratic|trig|math|algebra|calc|geometry|equation|graph|fraction|number|stat|vector|matrix)/.test(t)) return "math";
+  return "general";
+}
 
 async function askPipSocratic(questionText: string, topic: string, wrongAnswer: string, attemptNum: number): Promise<string> {
   const token = localStorage.getItem("nexuslearn_token");
@@ -83,6 +101,8 @@ export default function Study() {
   const { data: user } = useGetCurrentUser({ query: { queryKey: getGetCurrentUserQueryKey() } });
 
   const studyTopic = urlTopic || user?.weeklyTopic || "";
+  const subject = detectSubject(studyTopic);
+  const theme = SUBJECT_THEMES[subject];
 
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -124,13 +144,12 @@ export default function Study() {
   useEffect(() => {
     if (studyTopic && !generatedRef.current) {
       generatedRef.current = true;
-      generateMutation.mutate({ data: { topic: studyTopic, level: 1, count: 5 } });
+      generateMutation.mutate({ data: { topic: studyTopic, level: 1, count: QUESTION_COUNT } });
     }
   }, [studyTopic]);
 
   const current = questions[currentIdx];
 
-  // Keep Pip aware of the current question
   useEffect(() => {
     if (!current) return;
     try {
@@ -145,7 +164,6 @@ export default function Study() {
     return () => {};
   }, [current?.id, attempts]);
 
-  // Clear Pip context when leaving Study
   useEffect(() => {
     return () => { try { localStorage.removeItem(PIP_CONTEXT_KEY); } catch {} };
   }, []);
@@ -287,144 +305,345 @@ export default function Study() {
     setTextAnswer("");
     setTextFeedback(null);
     generatedRef.current = true;
-    generateMutation.mutate({ data: { topic: studyTopic, level: 1, count: 5 } });
+    generateMutation.mutate({ data: { topic: studyTopic, level: 1, count: QUESTION_COUNT } });
   }
 
+  // ----- Reusable backdrop -----
+  const PageShell = ({ children }: { children: React.ReactNode }) => (
+    <div className="min-h-screen relative overflow-hidden" style={{ background: "#0d0a18" }}>
+      <div className="fixed inset-0 pointer-events-none">
+        <motion.div
+          animate={{ x: [0, 30, 0], y: [0, -20, 0] }}
+          transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute -top-20 -left-20 w-96 h-96 rounded-full"
+          style={{ background: `radial-gradient(circle, rgba(${theme.accent},0.22) 0%, transparent 70%)`, filter: "blur(60px)" }}
+        />
+        <motion.div
+          animate={{ x: [0, -30, 0], y: [0, 25, 0] }}
+          transition={{ duration: 17, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute top-40 -right-20 w-96 h-96 rounded-full"
+          style={{ background: "radial-gradient(circle, rgba(168,85,247,0.16) 0%, transparent 70%)", filter: "blur(60px)" }}
+        />
+        <motion.div
+          animate={{ x: [0, 20, 0], y: [0, -15, 0] }}
+          transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute bottom-0 left-1/3 w-80 h-80 rounded-full"
+          style={{ background: "radial-gradient(circle, rgba(20,178,220,0.12) 0%, transparent 70%)", filter: "blur(60px)" }}
+        />
+      </div>
+      <div className="relative z-10">{children}</div>
+    </div>
+  );
+
+  // ----- Edge cases -----
   if (!studyTopic) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "#1A1A1B" }}>
-        <div className="text-center">
-          <p className="text-sm mb-4" style={{ color: "hsl(240 5% 50%)" }}>No topic selected.</p>
-          <button onClick={() => navigate("/library")} className="px-4 py-2 rounded-xl text-sm" style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(220 14% 80%)" }}>← Pick a topic</button>
+      <PageShell>
+        <div className="min-h-screen flex items-center justify-center px-6">
+          <div className="text-center">
+            <div className="text-5xl mb-4">🎯</div>
+            <p className="text-base mb-5" style={{ color: "hsl(220 14% 80%)" }}>No topic selected.</p>
+            <button onClick={() => navigate("/library")}
+              className="px-5 py-2.5 rounded-xl text-sm font-semibold"
+              style={{ background: "linear-gradient(135deg, hsl(270 80% 60%), hsl(191 85% 55%))", color: "white", boxShadow: "0 6px 20px rgba(168,85,247,0.3)" }}>
+              ← Pick a topic
+            </button>
+          </div>
         </div>
-      </div>
+      </PageShell>
     );
   }
 
   if (generateMutation.isPending || (questions.length === 0 && !generateMutation.isError)) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4" style={{ background: "#1A1A1B" }}>
-        <motion.div animate={{ rotate: 360 }} transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-          className="w-8 h-8 rounded-full border-2 border-transparent"
-          style={{ borderTopColor: "hsl(270 80% 70%)", borderRightColor: "hsl(191 85% 55%)" }}
-        />
-        <p className="text-xs tracking-widest" style={{ color: "hsl(240 5% 45%)" }}>GENERATING PUZZLES</p>
-        <p className="text-xs" style={{ color: "hsl(240 5% 35%)" }}>{studyTopic}</p>
-      </div>
+      <PageShell>
+        <div className="min-h-screen flex flex-col items-center justify-center gap-5 px-6">
+          <div className="relative w-20 h-20">
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+              className="absolute inset-0 rounded-full border-2 border-transparent"
+              style={{ borderTopColor: theme.from, borderRightColor: theme.to }}
+            />
+            <motion.div
+              animate={{ rotate: -360 }}
+              transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+              className="absolute inset-2 rounded-full border-2 border-transparent"
+              style={{ borderBottomColor: "hsl(168 85% 60%)", borderLeftColor: "hsl(320 80% 65%)" }}
+            />
+            <div className="absolute inset-0 flex items-center justify-center text-2xl">{theme.emoji}</div>
+          </div>
+          <div className="text-center">
+            <p className="text-xs tracking-[0.3em] font-semibold mb-2" style={{ color: `rgba(${theme.accent},0.9)` }}>
+              GENERATING {QUESTION_COUNT} PUZZLES
+            </p>
+            <p className="text-base font-semibold" style={{ color: "hsl(220 14% 88%)" }}>{studyTopic}</p>
+            <p className="text-xs mt-1" style={{ color: "hsl(240 5% 50%)" }}>{theme.name} · tailored to your level</p>
+          </div>
+        </div>
+      </PageShell>
     );
   }
 
   if (generateMutation.isError) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "#1A1A1B" }}>
-        <div className="text-center">
-          <p className="text-sm mb-4" style={{ color: "hsl(0 72% 58%)" }}>Failed to generate questions.</p>
-          <button onClick={() => navigate("/dashboard")} className="px-4 py-2 rounded-xl text-sm" style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(220 14% 80%)" }}>← Dashboard</button>
-        </div>
-      </div>
-    );
-  }
-
-  if (done) {
-    const pct = Math.round((score / questions.length) * 100);
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "#1A1A1B" }}>
-        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-sm text-center">
-          <div className="rounded-2xl p-8" style={{
-            background: "linear-gradient(135deg, rgba(168,85,247,0.08), rgba(20,178,220,0.06))",
-            border: "1px solid rgba(168,85,247,0.2)",
-          }}>
-            <PipAvatar size={60} mode={pct >= 80 ? "happy" : "idle"} />
-            <div className="mt-4 text-4xl font-bold mb-1" style={{
-              background: pct >= 80
-                ? "linear-gradient(135deg, hsl(158 60% 55%), hsl(191 85% 60%))"
-                : pct >= 50
-                ? "linear-gradient(135deg, hsl(38 90% 60%), hsl(15 85% 65%))"
-                : "linear-gradient(135deg, hsl(0 72% 58%), hsl(15 85% 60%))",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-            }}>
-              {pct}%
-            </div>
-            <p className="text-base font-medium mb-1" style={{ color: "hsl(220 14% 80%)" }}>{score} / {questions.length} correct</p>
-            <p className="text-xs mb-5" style={{ color: "hsl(240 5% 45%)" }}>
-              {pct >= 80 ? "Solid session." : pct >= 50 ? "Good effort. Keep going." : "Dot's got your back — more practice needed."}
-            </p>
-            {kpGained > 0 && (
-              <div className="mb-5 text-sm font-semibold py-2 px-4 rounded-full inline-block"
-                style={{ background: "rgba(168,85,247,0.15)", border: "1px solid rgba(168,85,247,0.3)", color: "hsl(270 80% 75%)" }}>
-                +{kpGained} Knowledge Points
-              </div>
-            )}
-            <p className="text-xs mb-4" style={{ color: "hsl(240 5% 45%)" }}>{studyTopic}</p>
-            <div className="flex gap-3 mt-2">
-              <button onClick={() => navigate("/dashboard")} className="flex-1 py-2.5 rounded-xl text-sm font-medium" style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(220 14% 70%)" }}>Dashboard</button>
-              <button onClick={replayTopic} className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-elevate"
-                style={{ background: "linear-gradient(135deg, hsl(270 80% 58%), hsl(191 85% 50%))", color: "white" }}>
-                Again
+      <PageShell>
+        <div className="min-h-screen flex items-center justify-center px-6">
+          <div className="text-center max-w-sm">
+            <div className="text-5xl mb-4">😬</div>
+            <p className="text-base mb-2 font-semibold" style={{ color: "hsl(0 72% 70%)" }}>Couldn't generate questions.</p>
+            <p className="text-xs mb-5" style={{ color: "hsl(240 5% 55%)" }}>Probably a brief network blip. Give it another shot.</p>
+            <div className="flex gap-3 justify-center">
+              <button onClick={() => navigate("/dashboard")}
+                className="px-4 py-2.5 rounded-xl text-sm"
+                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(220 14% 75%)" }}>
+                Dashboard
+              </button>
+              <button onClick={replayTopic}
+                className="px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2"
+                style={{ background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`, color: "white", boxShadow: `0 6px 20px rgba(${theme.accent},0.3)` }}>
+                <RotateCw size={14} /> Retry
               </button>
             </div>
           </div>
-        </motion.div>
-      </div>
+        </div>
+      </PageShell>
+    );
+  }
+
+  // ----- Done screen -----
+  if (done) {
+    const pct = Math.round((score / questions.length) * 100);
+    const ribbon = pct >= 80 ? "Crushed it" : pct >= 50 ? "Solid effort" : "Keep going";
+    const ribbonColor = pct >= 80
+      ? "linear-gradient(135deg, hsl(158 60% 55%), hsl(191 85% 60%))"
+      : pct >= 50
+      ? "linear-gradient(135deg, hsl(38 90% 60%), hsl(15 85% 65%))"
+      : "linear-gradient(135deg, hsl(0 72% 58%), hsl(15 85% 60%))";
+
+    return (
+      <PageShell>
+        <div className="min-h-screen flex items-center justify-center px-5 py-10">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: "spring", stiffness: 220, damping: 22 }}
+            className="w-full max-w-md"
+          >
+            <div className="rounded-3xl p-7 text-center relative overflow-hidden"
+              style={{
+                background: "rgba(20,15,35,0.7)",
+                backdropFilter: "blur(24px)",
+                WebkitBackdropFilter: "blur(24px)",
+                border: `1px solid rgba(${theme.accent},0.25)`,
+                boxShadow: `0 12px 48px rgba(0,0,0,0.4), 0 0 60px rgba(${theme.accent},0.1)`,
+              }}
+            >
+              <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full opacity-40"
+                style={{ background: `radial-gradient(circle, ${theme.from}, transparent 70%)` }} />
+              <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full opacity-30"
+                style={{ background: `radial-gradient(circle, ${theme.to}, transparent 70%)` }} />
+
+              <div className="relative z-10">
+                <motion.div
+                  initial={{ scale: 0, rotate: -90 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.15 }}
+                  className="inline-block"
+                >
+                  <PipAvatar size={72} mode={pct >= 80 ? "happy" : "idle"} />
+                </motion.div>
+                <p className="text-[10px] tracking-[0.3em] font-bold mt-4 mb-1" style={{ color: `rgba(${theme.accent},0.9)` }}>
+                  {ribbon.toUpperCase()}
+                </p>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.4 }}
+                  className="text-6xl font-bold mb-2"
+                  style={{
+                    background: ribbonColor,
+                    WebkitBackgroundClip: "text",
+                    WebkitTextFillColor: "transparent",
+                    letterSpacing: "-0.04em",
+                  }}
+                >
+                  {pct}%
+                </motion.div>
+                <p className="text-sm font-medium" style={{ color: "hsl(220 14% 78%)" }}>
+                  {score} <span style={{ color: "hsl(240 5% 50%)" }}>of</span> {questions.length} correct
+                </p>
+
+                <div className="grid grid-cols-2 gap-2.5 mt-6 mb-6">
+                  <div className="rounded-2xl p-3.5"
+                    style={{ background: `rgba(${theme.accent},0.08)`, border: `1px solid rgba(${theme.accent},0.2)` }}>
+                    <div className="text-[10px] uppercase tracking-widest font-semibold mb-1" style={{ color: `rgba(${theme.accent},0.85)` }}>KP earned</div>
+                    <div className="text-2xl font-bold" style={{ color: "hsl(220 14% 92%)" }}>+{kpGained}</div>
+                  </div>
+                  <div className="rounded-2xl p-3.5"
+                    style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                    <div className="text-[10px] uppercase tracking-widest font-semibold mb-1" style={{ color: "hsl(240 5% 55%)" }}>Topic</div>
+                    <div className="text-sm font-semibold truncate" style={{ color: "hsl(220 14% 88%)" }}>{theme.emoji} {studyTopic}</div>
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  <button onClick={() => navigate("/dashboard")}
+                    className="flex-1 py-3 rounded-xl text-sm font-medium transition-all"
+                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(220 14% 78%)" }}>
+                    Dashboard
+                  </button>
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={replayTopic}
+                    className="flex-1 py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
+                    style={{
+                      background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`,
+                      color: "white",
+                      boxShadow: `0 8px 24px rgba(${theme.accent},0.4)`,
+                    }}
+                  >
+                    <RotateCw size={14} /> Again
+                  </motion.button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </PageShell>
     );
   }
 
   if (!current) return null;
   const isTextInput = current.type === "text_input";
+  const progressPct = ((currentIdx) / questions.length) * 100;
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "#1A1A1B" }}>
-      {/* Progress bar */}
-      <div className="h-0.5" style={{ background: "rgba(255,255,255,0.06)" }}>
-        <motion.div animate={{ width: `${(currentIdx / questions.length) * 100}%` }} className="h-full"
-          style={{ background: "linear-gradient(90deg, hsl(270 80% 70%), hsl(191 85% 55%), hsl(320 80% 70%))" }} />
+    <PageShell>
+      {/* Top progress bar */}
+      <div className="sticky top-0 z-30 backdrop-blur-xl"
+        style={{ background: "rgba(13,10,24,0.7)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+        <div className="h-1" style={{ background: "rgba(255,255,255,0.05)" }}>
+          <motion.div
+            animate={{ width: `${progressPct}%` }}
+            transition={{ type: "spring", stiffness: 120, damping: 20 }}
+            className="h-full"
+            style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to}, hsl(320 80% 65%))` }}
+          />
+        </div>
+
+        <div className="flex items-center justify-between px-5 py-3.5">
+          <button
+            onClick={() => navigate("/dashboard")}
+            className="w-9 h-9 rounded-xl flex items-center justify-center"
+            style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", color: "hsl(220 14% 75%)" }}
+            data-testid="button-home"
+          >
+            <Home size={15} />
+          </button>
+
+          {/* Question dots */}
+          <div className="flex items-center gap-1.5">
+            {questions.map((_, i) => (
+              <motion.div
+                key={i}
+                animate={{
+                  scale: i === currentIdx ? 1.4 : 1,
+                  opacity: i < currentIdx ? 0.5 : i === currentIdx ? 1 : 0.25,
+                }}
+                className="rounded-full"
+                style={{
+                  width: i === currentIdx ? 8 : 5,
+                  height: i === currentIdx ? 8 : 5,
+                  background: i < currentIdx
+                    ? "hsl(158 60% 60%)"
+                    : i === currentIdx
+                    ? `linear-gradient(135deg, ${theme.from}, ${theme.to})`
+                    : "rgba(255,255,255,0.3)",
+                  boxShadow: i === currentIdx ? `0 0 8px rgba(${theme.accent},0.6)` : "none",
+                }}
+              />
+            ))}
+          </div>
+
+          <div className="text-xs font-bold tabular-nums" style={{ color: "hsl(220 14% 80%)" }}>
+            {currentIdx + 1}<span style={{ color: "hsl(240 5% 40%)" }}>/{questions.length}</span>
+          </div>
+        </div>
       </div>
 
-      {/* Top bar */}
-      <div className="flex items-center justify-between px-5 py-4">
-        <button onClick={() => navigate("/dashboard")} style={{ color: "hsl(240 5% 45%)" }}>
-          <Home size={18} />
-        </button>
-        <div className="text-xs font-medium" style={{ color: "hsl(240 5% 50%)" }}>
-          {currentIdx + 1} <span style={{ color: "hsl(240 5% 35%)" }}>/ {questions.length}</span>
-        </div>
-        <div className="text-xs font-semibold" style={{ color: "hsl(270 80% 70%)" }}>
-          {attempts > 0 && !answered && `Attempt ${attempts + 1}/3`}
-        </div>
-      </div>
-
-      <div className="flex-1 flex flex-col px-5 pb-8">
+      <div className="px-5 pt-5 pb-10 max-w-2xl mx-auto">
         <AnimatePresence mode="wait">
           <motion.div
             key={current.id}
-            initial={{ opacity: 0, x: 24 }}
+            initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -24 }}
-            transition={{ duration: 0.28 }}
-            className="flex-1 flex flex-col"
+            exit={{ opacity: 0, x: -30 }}
+            transition={{ duration: 0.32, ease: "easeOut" }}
           >
-            {/* Topic badge + Type badge */}
-            <div className="mb-4 flex items-center gap-2">
-              <span className="text-[10px] font-semibold tracking-widest px-2.5 py-1 rounded-full"
-                style={{ background: "rgba(168,85,247,0.12)", color: "hsl(270 80% 70%)", border: "1px solid rgba(168,85,247,0.25)" }}>
-                {current.topic.toUpperCase()}
-              </span>
-              {isTextInput && (
-                <span className="text-[10px] font-semibold tracking-widest px-2.5 py-1 rounded-full"
-                  style={{ background: "rgba(245,158,11,0.12)", color: "hsl(38 90% 60%)", border: "1px solid rgba(245,158,11,0.3)" }}>
-                  TYPE-IN
+            {/* Subject + topic + attempts row */}
+            <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] font-bold tracking-widest px-3 py-1.5 rounded-full flex items-center gap-1.5"
+                  style={{
+                    background: `linear-gradient(135deg, ${theme.soft}, rgba(${theme.accent},0.06))`,
+                    color: `rgba(${theme.accent},1)`,
+                    border: `1px solid rgba(${theme.accent},0.3)`,
+                  }}>
+                  <span className="text-sm">{theme.emoji}</span>
+                  {theme.name.toUpperCase()}
                 </span>
+                <span className="text-[10px] font-semibold tracking-widest px-2.5 py-1.5 rounded-full"
+                  style={{ background: "rgba(255,255,255,0.05)", color: "hsl(220 14% 70%)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                  {current.topic.toUpperCase()}
+                </span>
+                {isTextInput && (
+                  <span className="text-[10px] font-bold tracking-widest px-2.5 py-1.5 rounded-full flex items-center gap-1"
+                    style={{ background: "rgba(245,158,11,0.12)", color: "hsl(38 90% 65%)", border: "1px solid rgba(245,158,11,0.3)" }}>
+                    <Sparkles size={10} /> TYPE-IN
+                  </span>
+                )}
+              </div>
+              {attempts > 0 && !answered && (
+                <motion.span
+                  initial={{ opacity: 0, scale: 0.85 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="text-[10px] font-bold tracking-widest px-2.5 py-1.5 rounded-full"
+                  style={{ background: "rgba(239,68,68,0.1)", color: "hsl(0 72% 70%)", border: "1px solid rgba(239,68,68,0.25)" }}
+                >
+                  ATTEMPT {attempts + 1}/3
+                </motion.span>
               )}
             </div>
 
-            {/* Question */}
-            <h2 className="text-base font-semibold leading-relaxed mb-5" style={{ color: "hsl(220 14% 88%)" }}>
-              {current.questionText}
-            </h2>
+            {/* Question card */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.05 }}
+              className="rounded-3xl p-6 mb-5 relative overflow-hidden"
+              style={{
+                background: "rgba(20,15,35,0.65)",
+                backdropFilter: "blur(20px)",
+                WebkitBackdropFilter: "blur(20px)",
+                border: `1px solid rgba(${theme.accent},0.18)`,
+                boxShadow: `0 8px 32px rgba(0,0,0,0.3), 0 0 40px rgba(${theme.accent},0.05)`,
+              }}
+            >
+              <div className="absolute top-0 left-0 right-0 h-1"
+                style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }} />
+              <h2 className="text-lg sm:text-xl font-semibold leading-relaxed" style={{ color: "hsl(220 14% 92%)", letterSpacing: "-0.01em" }}>
+                {current.questionText}
+              </h2>
 
-            {/* Diagram */}
-            {current.diagram && <Diagram data={current.diagram as DiagramData} />}
+              {/* Diagram */}
+              {current.diagram && (
+                <div className="mt-4">
+                  <Diagram data={current.diagram as DiagramData} />
+                </div>
+              )}
+            </motion.div>
 
             {/* Multiple choice options */}
             {!isTextInput && (
@@ -432,13 +651,34 @@ export default function Study() {
                 {current.options.map((opt, i) => {
                   const isCorrectOpt = i === current.correctIndex;
                   const isUsed = usedIndices.includes(i);
-                  let bg = "rgba(255,255,255,0.04)";
-                  let border = "rgba(255,255,255,0.07)";
-                  let textColor = "hsl(220 14% 80%)";
+                  let bg = "rgba(20,15,35,0.55)";
+                  let border = "rgba(255,255,255,0.08)";
+                  let textColor = "hsl(220 14% 88%)";
+                  let badgeBg = "rgba(255,255,255,0.06)";
+                  let badgeColor = "hsl(220 14% 70%)";
+                  let icon: React.ReactNode = null;
+                  let glow = "none";
 
-                  if (answered && isCorrectOpt) { bg = "rgba(91,212,156,0.12)"; border = "rgba(91,212,156,0.4)"; textColor = "hsl(158 60% 65%)"; }
-                  else if (isUsed && !isCorrectOpt) { bg = "rgba(239,68,68,0.07)"; border = "rgba(239,68,68,0.25)"; textColor = "hsl(0 72% 62%)"; }
-                  else if (answered && !isUsed) { bg = "rgba(255,255,255,0.02)"; textColor = "hsl(240 5% 38%)"; }
+                  if (answered && isCorrectOpt) {
+                    bg = "rgba(91,212,156,0.12)";
+                    border = "rgba(91,212,156,0.5)";
+                    textColor = "hsl(158 60% 75%)";
+                    badgeBg = "rgba(91,212,156,0.25)";
+                    badgeColor = "hsl(158 60% 80%)";
+                    icon = <Check size={16} strokeWidth={3} />;
+                    glow = "0 0 24px rgba(91,212,156,0.25)";
+                  } else if (isUsed && !isCorrectOpt) {
+                    bg = "rgba(239,68,68,0.08)";
+                    border = "rgba(239,68,68,0.3)";
+                    textColor = "hsl(0 72% 75%)";
+                    badgeBg = "rgba(239,68,68,0.15)";
+                    badgeColor = "hsl(0 72% 75%)";
+                    icon = <X size={16} strokeWidth={3} />;
+                  } else if (answered && !isUsed) {
+                    bg = "rgba(20,15,35,0.4)";
+                    textColor = "hsl(240 5% 45%)";
+                    badgeColor = "hsl(240 5% 40%)";
+                  }
 
                   const disabled = answered || (isUsed && !isCorrectOpt);
 
@@ -447,27 +687,47 @@ export default function Study() {
                       key={i}
                       onClick={() => handleSelect(i)}
                       disabled={disabled}
-                      whileHover={!disabled ? { x: 2 } : {}}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.08 + i * 0.04 }}
+                      whileHover={!disabled ? { scale: 1.01, x: 4 } : {}}
                       whileTap={!disabled ? { scale: 0.99 } : {}}
-                      className="w-full text-left rounded-xl px-4 py-3.5 text-sm transition-all flex items-center gap-3"
-                      style={{ background: bg, border: `1px solid ${border}`, color: textColor }}
+                      className="w-full text-left rounded-2xl px-4 py-4 text-sm sm:text-base transition-all flex items-center gap-3.5 backdrop-blur-md"
+                      style={{
+                        background: bg,
+                        border: `1px solid ${border}`,
+                        color: textColor,
+                        boxShadow: glow,
+                      }}
                       data-testid={`option-${i}`}
                     >
-                      <span className="w-6 h-6 rounded-full border flex-shrink-0 flex items-center justify-center text-xs font-semibold"
-                        style={{ borderColor: border, color: textColor }}>
-                        {String.fromCharCode(65 + i)}
-                      </span>
-                      {opt}
+                      <div className="w-8 h-8 rounded-xl flex-shrink-0 flex items-center justify-center text-xs font-bold"
+                        style={{ background: badgeBg, color: badgeColor, border: `1px solid ${border}` }}>
+                        {icon ?? String.fromCharCode(65 + i)}
+                      </div>
+                      <span className="flex-1 leading-snug font-medium">{opt}</span>
                     </motion.button>
                   );
                 })}
               </div>
             )}
 
-            {/* Text input answer */}
+            {/* Text input */}
             {isTextInput && (
-              <div className="mb-5">
-                <div className="flex gap-2">
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+                className="mb-5"
+              >
+                <div className="rounded-2xl p-1.5 flex gap-2 backdrop-blur-md"
+                  style={{
+                    background: "rgba(20,15,35,0.55)",
+                    border: `1px solid ${answered
+                      ? (correct ? "rgba(91,212,156,0.5)" : "rgba(239,68,68,0.3)")
+                      : `rgba(${theme.accent},0.3)`}`,
+                    boxShadow: answered && correct ? "0 0 24px rgba(91,212,156,0.18)" : "none",
+                  }}>
                   <input
                     type="text"
                     value={textAnswer}
@@ -475,68 +735,83 @@ export default function Study() {
                     onKeyDown={e => e.key === "Enter" && !answered && handleSubmitText()}
                     placeholder="Type your answer..."
                     disabled={answered || submittingText}
-                    className="flex-1 rounded-xl px-4 py-3 text-sm outline-none"
+                    className="flex-1 bg-transparent px-4 py-2.5 text-sm sm:text-base outline-none"
                     style={{
-                      background: answered
-                        ? (correct ? "rgba(91,212,156,0.1)" : "rgba(239,68,68,0.07)")
-                        : "rgba(255,255,255,0.05)",
-                      border: `1px solid ${answered
-                        ? (correct ? "rgba(91,212,156,0.4)" : "rgba(239,68,68,0.3)")
-                        : "rgba(168,85,247,0.25)"}`,
                       color: answered
-                        ? (correct ? "hsl(158 60% 65%)" : "hsl(0 72% 62%)")
-                        : "hsl(220 14% 88%)",
+                        ? (correct ? "hsl(158 60% 75%)" : "hsl(0 72% 70%)")
+                        : "hsl(220 14% 92%)",
                     }}
                     data-testid="input-text-answer"
                   />
-                  <button
+                  <motion.button
                     onClick={handleSubmitText}
                     disabled={answered || submittingText || !textAnswer.trim()}
-                    className="px-5 rounded-xl font-semibold text-sm btn-elevate disabled:opacity-40"
+                    whileHover={!answered && !submittingText && textAnswer.trim() ? { scale: 1.03 } : {}}
+                    whileTap={!answered && !submittingText && textAnswer.trim() ? { scale: 0.97 } : {}}
+                    className="px-5 rounded-xl font-semibold text-sm flex items-center gap-2 disabled:opacity-40"
                     style={{
-                      background: "linear-gradient(135deg, hsl(38 90% 55%), hsl(15 85% 60%))",
+                      background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`,
                       color: "white",
+                      boxShadow: `0 4px 16px rgba(${theme.accent},0.35)`,
                     }}
                     data-testid="button-submit-text"
                   >
-                    {submittingText ? "..." : "Submit"}
-                  </button>
+                    {submittingText
+                      ? <motion.span animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}>⏳</motion.span>
+                      : <>Submit <ChevronRight size={14} /></>}
+                  </motion.button>
                 </div>
                 {answered && current.correctAnswer && (
-                  <p className="text-xs mt-2" style={{ color: "hsl(158 60% 65%)" }}>
-                    Canonical answer: <span className="font-semibold">{current.correctAnswer}</span>
-                  </p>
+                  <div className="mt-2.5 px-4 py-2 rounded-xl text-xs flex items-center gap-2"
+                    style={{ background: "rgba(91,212,156,0.08)", border: "1px solid rgba(91,212,156,0.2)", color: "hsl(158 60% 75%)" }}>
+                    <Check size={12} strokeWidth={3} />
+                    Canonical answer: <span className="font-bold">{current.correctAnswer}</span>
+                  </div>
                 )}
                 {textFeedback && !answered && (
-                  <p className="text-xs mt-2" style={{ color: "hsl(0 72% 62%)" }}>{textFeedback}</p>
+                  <p className="text-xs mt-2 px-2" style={{ color: "hsl(0 72% 70%)" }}>{textFeedback}</p>
                 )}
-              </div>
+              </motion.div>
             )}
 
-            {/* Pip message / hint */}
+            {/* Dot hint card */}
             <AnimatePresence>
               {(pipMsg || pipLoading || breakdownMode) && (
                 <motion.div
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 8 }}
-                  className="rounded-2xl p-4 mb-3 flex gap-3"
-                  style={{ background: "rgba(168,85,247,0.08)", border: "1px solid rgba(168,85,247,0.2)" }}
+                  className="rounded-2xl p-4 mb-3 flex gap-3 backdrop-blur-md"
+                  style={{
+                    background: breakdownMode ? "rgba(38,50,70,0.5)" : `rgba(${theme.accent},0.1)`,
+                    border: breakdownMode ? "1px solid rgba(245,158,11,0.3)" : `1px solid rgba(${theme.accent},0.25)`,
+                  }}
                 >
-                  <div className="shrink-0 mt-0.5"><PipAvatar size={32} mode={correct ? "happy" : "idle"} /></div>
-                  <div className="flex-1">
+                  <div className="shrink-0 mt-0.5"><PipAvatar size={36} mode={correct ? "happy" : "idle"} /></div>
+                  <div className="flex-1 min-w-0">
                     {pipLoading && (
-                      <motion.div animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1, repeat: Infinity }} className="flex gap-1 mt-2">
-                        {[0,1,2].map(i => <div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: "hsl(270 80% 70%)" }} />)}
-                      </motion.div>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <span className="text-xs font-medium" style={{ color: `rgba(${theme.accent},0.9)` }}>Dot's thinking</span>
+                        <motion.div className="flex gap-1">
+                          {[0,1,2].map(i => (
+                            <motion.div
+                              key={i}
+                              animate={{ y: [0, -3, 0] }}
+                              transition={{ duration: 0.7, repeat: Infinity, delay: i * 0.15 }}
+                              className="w-1.5 h-1.5 rounded-full"
+                              style={{ background: `rgba(${theme.accent},1)` }}
+                            />
+                          ))}
+                        </motion.div>
+                      </div>
                     )}
                     {pipMsg && !pipLoading && (
-                      <p className="text-sm leading-snug" style={{ color: "hsl(220 14% 78%)" }}>{pipMsg}</p>
+                      <p className="text-sm leading-relaxed" style={{ color: "hsl(220 14% 88%)" }}>{pipMsg}</p>
                     )}
                     {breakdownMode && !pipMsg && (
                       <div>
-                        <p className="text-xs font-semibold mb-1" style={{ color: "hsl(38 90% 62%)" }}>Breakdown Mode</p>
-                        <p className="text-sm leading-snug mb-2" style={{ color: "hsl(220 14% 75%)" }}>
+                        <p className="text-[10px] font-bold tracking-widest mb-1.5" style={{ color: "hsl(38 90% 70%)" }}>BREAKDOWN MODE</p>
+                        <p className="text-sm leading-relaxed" style={{ color: "hsl(220 14% 85%)" }}>
                           Three attempts used. Here's the explanation: {current.explanation}
                         </p>
                       </div>
@@ -546,7 +821,7 @@ export default function Study() {
               )}
             </AnimatePresence>
 
-            {/* "Why?" button — appears after correct answer */}
+            {/* "Why?" button after correct */}
             <AnimatePresence>
               {answered && correct && (
                 <motion.div
@@ -557,31 +832,35 @@ export default function Study() {
                 >
                   <button
                     onClick={() => setShowWhy(w => !w)}
-                    className="flex items-center gap-2 text-xs font-medium px-3 py-2 rounded-xl transition-all"
+                    className="flex items-center gap-2 text-xs font-semibold px-3.5 py-2 rounded-xl transition-all"
                     style={{
-                      background: showWhy ? "rgba(168,85,247,0.15)" : "rgba(255,255,255,0.04)",
-                      border: `1px solid ${showWhy ? "rgba(168,85,247,0.35)" : "rgba(255,255,255,0.08)"}`,
-                      color: showWhy ? "hsl(270 80% 75%)" : "hsl(240 5% 55%)",
+                      background: showWhy ? `rgba(${theme.accent},0.18)` : "rgba(255,255,255,0.04)",
+                      border: `1px solid ${showWhy ? `rgba(${theme.accent},0.4)` : "rgba(255,255,255,0.08)"}`,
+                      color: showWhy ? `rgba(${theme.accent},1)` : "hsl(240 5% 65%)",
                     }}
                     data-testid="button-why"
                   >
                     <HelpCircle size={13} />
-                    Why does this work?
+                    {showWhy ? "Hide explanation" : "Why does this work?"}
                   </button>
 
                   <AnimatePresence>
                     {showWhy && (
                       <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="mt-2 overflow-hidden"
+                        initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                        animate={{ opacity: 1, height: "auto", marginTop: 8 }}
+                        exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                        className="overflow-hidden"
                       >
                         <div
-                          className="rounded-xl p-3 flex gap-2.5 text-xs leading-relaxed"
-                          style={{ background: "rgba(168,85,247,0.07)", border: "1px solid rgba(168,85,247,0.18)", color: "hsl(220 14% 75%)" }}
+                          className="rounded-2xl p-4 flex gap-3 text-xs sm:text-sm leading-relaxed backdrop-blur-md"
+                          style={{
+                            background: `rgba(${theme.accent},0.08)`,
+                            border: `1px solid rgba(${theme.accent},0.22)`,
+                            color: "hsl(220 14% 85%)",
+                          }}
                         >
-                          <PipAvatar size={24} mode="happy" />
+                          <div className="shrink-0"><PipAvatar size={28} mode="happy" /></div>
                           <span>{current.explanation}</span>
                         </div>
                       </motion.div>
@@ -591,35 +870,45 @@ export default function Study() {
               )}
             </AnimatePresence>
 
-            {/* Ask Pip input */}
+            {/* Ask Dot input */}
             {!answered && attempts > 0 && (
               <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="rounded-xl flex gap-2 px-3 py-2.5 mb-4"
-                style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-2xl flex items-center gap-2 px-3 py-2 mb-4 backdrop-blur-md"
+                style={{ background: "rgba(20,15,35,0.55)", border: "1px solid rgba(255,255,255,0.08)" }}
               >
-                <PipAvatar size={22} />
+                <PipAvatar size={26} />
                 <input
                   value={askInput}
                   onChange={e => setAskInput(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && handleAskPip()}
                   placeholder="Ask Dot for a nudge..."
-                  className="flex-1 bg-transparent text-xs outline-none"
-                  style={{ color: "hsl(220 14% 80%)" }}
+                  className="flex-1 bg-transparent text-sm outline-none"
+                  style={{ color: "hsl(220 14% 88%)" }}
                   disabled={askLoading}
                   data-testid="ask-pip-input"
                 />
-                <button onClick={handleAskPip} disabled={!askInput.trim() || askLoading} className="disabled:opacity-30">
-                  <Send size={13} style={{ color: "hsl(270 80% 70%)" }} />
+                <button
+                  onClick={handleAskPip}
+                  disabled={!askInput.trim() || askLoading}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center disabled:opacity-30"
+                  style={{ background: `rgba(${theme.accent},0.18)`, color: `rgba(${theme.accent},1)` }}
+                >
+                  <Send size={13} />
                 </button>
               </motion.div>
             )}
 
-            {/* Pip custom reply */}
+            {/* Dot custom reply */}
             {pipReply && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-2xl p-3 mb-4 text-xs leading-snug flex gap-2.5" style={{ background: "rgba(20,178,220,0.06)", border: "1px solid rgba(20,178,220,0.15)", color: "hsl(220 14% 75%)" }}>
-                <PipAvatar size={24} />
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-2xl p-4 mb-4 text-sm leading-relaxed flex gap-3 backdrop-blur-md"
+                style={{ background: "rgba(20,178,220,0.08)", border: "1px solid rgba(20,178,220,0.2)", color: "hsl(220 14% 85%)" }}
+              >
+                <div className="shrink-0"><PipAvatar size={28} /></div>
                 <span>{pipReply}</span>
               </motion.div>
             )}
@@ -627,24 +916,27 @@ export default function Study() {
             {/* Next button */}
             {answered && (
               <motion.button
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15 }}
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={handleNext}
-                className="w-full py-3 rounded-xl font-semibold text-sm btn-elevate flex items-center justify-center gap-2"
+                className="w-full py-4 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2"
                 style={{
-                  background: "linear-gradient(135deg, hsl(270 80% 58%), hsl(191 85% 50%))",
+                  background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`,
                   color: "white",
-                  boxShadow: "0 6px 18px rgba(168,85,247,0.3)",
+                  boxShadow: `0 10px 32px rgba(${theme.accent},0.4)`,
                 }}
                 data-testid="button-next"
               >
                 {currentIdx + 1 >= questions.length ? "See Results" : "Continue"}
-                <ChevronRight size={16} />
+                <ChevronRight size={18} />
               </motion.button>
             )}
           </motion.div>
         </AnimatePresence>
       </div>
-    </div>
+    </PageShell>
   );
 }
