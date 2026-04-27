@@ -38,11 +38,13 @@ const SUBJECT_THEMES = {
   physics:   { name: "Physics",   emoji: "⚡", from: "hsl(191 85% 55%)", to: "hsl(220 70% 60%)", accent: "20,178,220",  soft: "rgba(20,178,220,0.18)" },
   biology:   { name: "Biology",   emoji: "🧬", from: "hsl(158 60% 55%)", to: "hsl(180 50% 50%)", accent: "91,212,156",  soft: "rgba(91,212,156,0.18)" },
   math:      { name: "Maths",     emoji: "📐", from: "hsl(38 90% 60%)",  to: "hsl(15 85% 60%)",  accent: "245,158,11",  soft: "rgba(245,158,11,0.18)" },
+  english:   { name: "English",   emoji: "📖", from: "hsl(330 75% 65%)", to: "hsl(280 75% 65%)", accent: "236,72,153",  soft: "rgba(236,72,153,0.18)" },
   general:   { name: "STEM",      emoji: "✨", from: "hsl(320 80% 65%)", to: "hsl(270 80% 65%)", accent: "236,72,153",  soft: "rgba(236,72,153,0.18)" },
 } as const;
 
 function detectSubject(topic: string): keyof typeof SUBJECT_THEMES {
   const t = topic.toLowerCase();
+  if (t.startsWith("english language") || t.startsWith("english literature")) return "english";
   if (/(ionic|atom|chemistry|bond|reaction|periodic|acid|electron|molecule|element|compound|alkali|halogen)/.test(t)) return "chemistry";
   if (/(force|wave|physics|circuit|electric|gravity|motion|energy|magnet|light|optics|mechanic|momentum|velocity)/.test(t)) return "physics";
   if (/(cell|biology|genetic|photo|enzyme|organ|dna|evolution|ecosystem|respiration|protein|mitosis|membrane)/.test(t)) return "biology";

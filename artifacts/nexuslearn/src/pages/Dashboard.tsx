@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetCurrentUser,
   useGetUserProgress,
@@ -13,23 +14,39 @@ import {
 } from "@workspace/api-client-react";
 import { isLoggedIn } from "@/lib/auth";
 import BottomNav from "@/components/BottomNav";
-import { Settings as SettingsIcon, Flame, Target, Sparkles, BookOpen, ArrowRight } from "lucide-react";
+import { Settings as SettingsIcon, Flame, Target, Sparkles, BookOpen, ArrowRight, Check } from "lucide-react";
 
 const SUBJECT_COLORS = {
   chemistry: { from: "hsl(191 85% 55%)", to: "hsl(220 70% 60%)", icon: "🧪", label: "Chemistry" },
   physics:   { from: "hsl(38 90% 60%)",  to: "hsl(15 85% 60%)",  icon: "⚛️", label: "Physics" },
   biology:   { from: "hsl(158 60% 55%)", to: "hsl(180 50% 50%)", icon: "🧬", label: "Biology" },
   math:      { from: "hsl(270 80% 65%)", to: "hsl(320 80% 65%)", icon: "📐", label: "Maths" },
+  english:   { from: "hsl(330 75% 65%)", to: "hsl(280 75% 65%)", icon: "📖", label: "English" },
   general:   { from: "hsl(320 80% 65%)", to: "hsl(270 80% 65%)", icon: "✨", label: "STEM" },
 } as const;
 
 function detectSubject(topic: string): keyof typeof SUBJECT_COLORS {
   const t = topic.toLowerCase();
+  if (t.startsWith("english language") || t.startsWith("english literature")) return "english";
   if (/(ionic|atom|chemistry|bond|reaction|periodic|acid|electron|molecule|element|compound)/.test(t)) return "chemistry";
   if (/(force|wave|physics|circuit|electric|gravity|motion|energy|magnet|light|optics|mechanic)/.test(t)) return "physics";
   if (/(cell|biology|genetic|photo|enzyme|organ|dna|evolution|ecosystem|respiration|protein)/.test(t)) return "biology";
   if (/(quadratic|trig|math|algebra|calc|geometry|equation|graph|fraction|number|stat)/.test(t)) return "math";
   return "general";
+}
+
+async function completeTopicRequest(topic: string): Promise<boolean> {
+  const token = localStorage.getItem("nexuslearn_token");
+  try {
+    const res = await fetch("/api/progress/complete-topic", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ topic }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 function KPBar({ kp, level }: { kp: number; level: number }) {
@@ -85,17 +102,19 @@ function StatPill({ icon, value, label, color, big = false }: {
   );
 }
 
-function ModuleTile({ topic, accuracy, level, totalAnswered, onStudy }: {
-  topic: string; accuracy: number; level: number; totalAnswered: number; onStudy: () => void;
+function ModuleTile({ topic, accuracy, level, totalAnswered, onStudy, onComplete }: {
+  topic: string; accuracy: number; level: number; totalAnswered: number;
+  onStudy: () => void; onComplete: () => void;
 }) {
   const subject = SUBJECT_COLORS[detectSubject(topic)];
   const pct = Math.round(accuracy * 100);
+  const [confirming, setConfirming] = useState(false);
+  const [working, setWorking] = useState(false);
+
   return (
     <motion.div
       whileHover={{ y: -2, scale: 1.005 }}
-      whileTap={{ scale: 0.99 }}
-      onClick={onStudy}
-      className="rounded-2xl p-4 cursor-pointer relative overflow-hidden group"
+      className="rounded-2xl p-4 relative overflow-hidden group"
       style={{
         background: `linear-gradient(135deg, ${subject.from}18, ${subject.to}08)`,
         border: `1px solid ${subject.from}30`,
@@ -106,11 +125,15 @@ function ModuleTile({ topic, accuracy, level, totalAnswered, onStudy }: {
       <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full opacity-25"
         style={{ background: `radial-gradient(circle, ${subject.from}, transparent 70%)` }} />
       <div className="relative z-10 flex items-center gap-3">
-        <div className="w-11 h-11 rounded-xl flex items-center justify-center text-xl flex-shrink-0"
-          style={{ background: `linear-gradient(135deg, ${subject.from}, ${subject.to})` }}>
+        <button
+          onClick={onStudy}
+          className="w-11 h-11 rounded-xl flex items-center justify-center text-xl flex-shrink-0 cursor-pointer"
+          style={{ background: `linear-gradient(135deg, ${subject.from}, ${subject.to})` }}
+          aria-label={`Study ${topic}`}
+        >
           {subject.icon}
-        </div>
-        <div className="flex-1 min-w-0">
+        </button>
+        <button onClick={onStudy} className="flex-1 min-w-0 text-left cursor-pointer">
           <p className="font-semibold text-sm truncate" style={{ color: "hsl(220 14% 90%)" }}>{topic}</p>
           <div className="flex items-center gap-2 mt-1">
             <span className="text-[10px] font-medium" style={{ color: "hsl(240 5% 55%)" }}>
@@ -124,8 +147,53 @@ function ModuleTile({ topic, accuracy, level, totalAnswered, onStudy }: {
             <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, ease: "easeOut" }}
               className="h-full rounded-full" style={{ background: `linear-gradient(90deg, ${subject.from}, ${subject.to})` }} />
           </div>
-        </div>
-        <ArrowRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" style={{ color: subject.from }} />
+        </button>
+        {/* Complete-topic button */}
+        {!confirming ? (
+          <button
+            onClick={(e) => { e.stopPropagation(); setConfirming(true); }}
+            className="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-all"
+            style={{
+              background: "rgba(255,255,255,0.05)",
+              border: "1px solid rgba(255,255,255,0.08)",
+              color: "hsl(158 65% 65%)",
+            }}
+            aria-label="Mark complete"
+            title="Mark complete"
+            data-testid={`button-complete-${topic}`}
+          >
+            <Check size={14} />
+          </button>
+        ) : (
+          <div className="flex-shrink-0 flex items-center gap-1.5">
+            <button
+              onClick={async (e) => {
+                e.stopPropagation();
+                setWorking(true);
+                await onComplete();
+                setWorking(false);
+                setConfirming(false);
+              }}
+              disabled={working}
+              className="text-[10px] font-bold px-2.5 py-1.5 rounded-lg"
+              style={{
+                background: working ? "rgba(91,212,156,0.4)" : "linear-gradient(90deg, hsl(158 65% 50%), hsl(180 50% 50%))",
+                color: "white",
+              }}
+              data-testid={`button-confirm-complete-${topic}`}
+            >
+              {working ? "..." : "Done"}
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); setConfirming(false); }}
+              className="text-[10px] font-medium px-2 py-1.5 rounded-lg"
+              style={{ color: "hsl(240 5% 60%)" }}
+              data-testid={`button-cancel-complete-${topic}`}
+            >
+              Cancel
+            </button>
+          </div>
+        )}
       </div>
     </motion.div>
   );
@@ -133,6 +201,7 @@ function ModuleTile({ topic, accuracy, level, totalAnswered, onStudy }: {
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
+  const queryClient = useQueryClient();
 
   useEffect(() => { if (!isLoggedIn()) navigate("/login"); }, [navigate]);
 
@@ -140,6 +209,18 @@ export default function Dashboard() {
   const { data: progress } = useGetUserProgress({ query: { queryKey: getGetUserProgressQueryKey() } });
   const { data: topics } = useGetTopicHistory({ query: { queryKey: getGetTopicHistoryQueryKey() } });
   const { data: weakSpots } = useGetWeakSpots({ query: { queryKey: getGetWeakSpotsQueryKey() } });
+
+  const handleCompleteTopic = async (topic: string) => {
+    const ok = await completeTopicRequest(topic);
+    if (ok) {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getGetTopicHistoryQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetWeakSpotsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetUserProgressQueryKey() }),
+      ]);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -348,6 +429,7 @@ export default function Dashboard() {
                     level={t.level}
                     totalAnswered={t.totalAnswered}
                     onStudy={() => navigate(`/study?topic=${encodeURIComponent(t.topic)}`)}
+                    onComplete={() => handleCompleteTopic(t.topic)}
                   />
                 </motion.div>
               ))}

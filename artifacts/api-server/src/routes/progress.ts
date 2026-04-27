@@ -153,14 +153,17 @@ router.get("/progress/topics", async (req, res): Promise<void> => {
     .groupBy(answersTable.topic)
     .orderBy(desc(sql`max(${answersTable.createdAt})`));
 
-  const topics = rows.map(r => ({
-    topic: r.topic,
-    totalAnswered: r.totalAnswered,
-    correctAnswers: r.correctAnswers,
-    accuracy: r.totalAnswered > 0 ? r.correctAnswers / r.totalAnswered : 0,
-    level: Math.floor(r.totalAnswered / 5) + 1,
-    lastStudied: r.lastStudied,
-  }));
+  const completed = new Set(user.completedTopics ?? []);
+  const topics = rows
+    .filter(r => !completed.has(r.topic))
+    .map(r => ({
+      topic: r.topic,
+      totalAnswered: r.totalAnswered,
+      correctAnswers: r.correctAnswers,
+      accuracy: r.totalAnswered > 0 ? r.correctAnswers / r.totalAnswered : 0,
+      level: Math.floor(r.totalAnswered / 5) + 1,
+      lastStudied: r.lastStudied,
+    }));
 
   res.json(topics);
 });
@@ -184,7 +187,9 @@ router.get("/progress/weak-spots", async (req, res): Promise<void> => {
     .groupBy(answersTable.topic)
     .having(sql`count(*) >= 3`);
 
+  const completed = new Set(user.completedTopics ?? []);
   const topics = rows
+    .filter(r => !completed.has(r.topic))
     .map(r => ({
       topic: r.topic,
       totalAnswered: r.totalAnswered,
@@ -198,6 +203,47 @@ router.get("/progress/weak-spots", async (req, res): Promise<void> => {
     .slice(0, 5);
 
   res.json(topics);
+});
+
+router.post("/progress/complete-topic", async (req, res): Promise<void> => {
+  const user = await getUserFromRequest(req as Parameters<typeof getUserFromRequest>[0]);
+  if (!user) {
+    res.status(401).json({ error: "Not authenticated" });
+    return;
+  }
+  const { topic } = req.body as { topic?: string };
+  if (!topic || !topic.trim()) {
+    res.status(400).json({ error: "topic is required" });
+    return;
+  }
+  const cleanTopic = topic.trim();
+  const existing = user.completedTopics ?? [];
+  const next = existing.includes(cleanTopic) ? existing : [...existing, cleanTopic];
+  const clearWeekly = user.weeklyTopic === cleanTopic;
+  await db.update(usersTable)
+    .set({ completedTopics: next, ...(clearWeekly ? { weeklyTopic: "" } : {}) })
+    .where(eq(usersTable.id, user.id));
+  res.json({ topic: cleanTopic, completedTopics: next });
+});
+
+router.post("/progress/uncomplete-topic", async (req, res): Promise<void> => {
+  const user = await getUserFromRequest(req as Parameters<typeof getUserFromRequest>[0]);
+  if (!user) {
+    res.status(401).json({ error: "Not authenticated" });
+    return;
+  }
+  const { topic } = req.body as { topic?: string };
+  if (!topic || !topic.trim()) {
+    res.status(400).json({ error: "topic is required" });
+    return;
+  }
+  const cleanTopic = topic.trim();
+  const existing = user.completedTopics ?? [];
+  const next = existing.filter(t => t !== cleanTopic);
+  await db.update(usersTable)
+    .set({ completedTopics: next })
+    .where(eq(usersTable.id, user.id));
+  res.json({ topic: cleanTopic, completedTopics: next });
 });
 
 router.post("/progress/set-topic", async (req, res): Promise<void> => {

@@ -32,21 +32,31 @@
 - `/` — Landing (script logo, glassmorphism cards)
 - `/login` — Sign in (glassmorphism card)
 - `/register` — Create account (topic chip selection)
-- `/dashboard` — Zen layout: greeting, KP bar, Module Cards, Focus Session CTA, stats toggle, weak spots
-- `/study` — Socratic puzzles with Pip hints and Ask Pip input
+- `/dashboard` — Zen layout: greeting, KP bar, Module Cards (with **Complete** check button), Focus Session CTA, stats toggle, weak spots
+- `/study` — Socratic puzzles with Pip hints and Ask Pip input — STEM + English subject themes
 - `/boss` — Mastery Sprint (10Q, 3min timer)
 - `/leaderboard` — Global rankings
-- `/library` — Topic library with subject filter and search
+- `/library` — Topic library: STEM (Bio/Chem/Physics/Maths) + **English** with Language/Literature picker
+- `/settings` — Profile / change password / sign out
+
+## Subjects
+- **STEM**: Biology, Chemistry, Physics, Maths — visual logic puzzles, optional diagrams (atom/wave/forces/molecule).
+- **English**: Topic strings prefixed with `English Language: <skill>` (8 skills: Reading & Inference, Language Techniques, Structural Analysis, Writers' Methods & Effect, Comparing Two Sources, Descriptive/Narrative/Persuasive Writing) or `English Literature: <text>` / `English Literature: <text> — <focus>` (12 set texts incl. Macbeth, An Inspector Calls, Jekyll & Hyde, Power & Conflict Poetry; focuses: Themes, Characters, Quote Analysis, Context, Writer's Methods, Full mix). Question generator detects the prefix and swaps to a literature/inference prompt — embeds short extracts for Language, real quotations only for Literature, no diagrams.
 
 ## API Routes
-- `POST /api/auth/register` + `POST /api/auth/login` + `GET /api/auth/me`
-- `POST /api/questions/generate` — Groq-powered visual logic puzzles
-- `POST /api/questions/hint` — Socratic hint generation
-- `POST /api/progress/record` — Record answer + award KP
+- `POST /api/auth/register` + `POST /api/auth/login` + `GET /api/auth/me` + `PATCH /api/auth/me` + `POST /api/auth/change-password`
+- `POST /api/questions/generate` — Groq-powered (STEM puzzles or English inference/literature questions based on topic prefix)
+- `POST /api/questions/hint` + `POST /api/questions/verify-text`
+- `POST /api/progress` — Record answer + award KP
 - `GET /api/progress` + `GET /api/progress/topics` + `GET /api/progress/weak-spots`
+- `POST /api/progress/complete-topic` + `POST /api/progress/uncomplete-topic` — Hide/restore a topic on the dashboard
+- `POST /api/progress/set-topic`
 - `POST /api/boss/generate` + `POST /api/boss/submit`
 - `GET /api/leaderboard`
 - `POST /api/pip/chat` — Pip AI companion responses
+
+## Schema notes
+- `users.completed_topics text[]` — topic strings the user has marked complete; excluded from `/progress/topics` and `/progress/weak-spots`. Completing a topic that matches the user's `weeklyTopic` also clears `weeklyTopic`.
 
 ## Environment Secrets
 - `GROQ_API_KEY` — Groq API key

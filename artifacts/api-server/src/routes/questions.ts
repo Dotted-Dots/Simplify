@@ -27,6 +27,84 @@ function curriculumScopeForYear(yearGroup: string): string {
   return "GCSE Year 10 (UK National Curriculum age 14-15). Avoid A-Level concepts. Stick to: basic algebra, intro forces, simple chemistry (atoms, ions, bonding basics), cell biology, intro waves. Skip: calculus, organic mechanisms, advanced electromagnetism, biochem pathways.";
 }
 
+function isEnglishTopic(topic: string): "language" | "literature" | null {
+  const t = topic.toLowerCase();
+  if (t.startsWith("english language")) return "language";
+  if (t.startsWith("english literature")) return "literature";
+  return null;
+}
+
+function englishCurriculumScope(yearGroup: string, kind: "language" | "literature"): string {
+  const tier = yearGroup === "year12" ? "A-Level" : yearGroup === "year11" ? "GCSE Year 11 (final exam tier)" : "GCSE Year 10";
+  if (kind === "language") {
+    return `${tier} English Language (AQA / Edexcel / OCR style). Focus on: identifying and analysing language techniques (metaphor, simile, sibilance, juxtaposition, asyndetic listing, semantic field, etc.), structural features (zoom, shift in focus, cyclical structure, in medias res), inference from short extracts, evaluating writers' methods, comparing two source texts, and crafting concise PEE/PEEL/PETER paragraphs. NO maths, NO diagrams.`;
+  }
+  return `${tier} English Literature (AQA / Edexcel / OCR style). Focus on: themes, character motivation, key quotations and their analysis, writers' methods (language + structure + form), context (AO3) where relevant, and constructing thesis-led PEE/PEEL paragraphs. Use the specific text named in the topic — embed real, accurate quotations from that text only. NO maths, NO diagrams, NO speculation about plot points that don't exist in the text.`;
+}
+
+function buildEnglishPrompt(topic: string, yearGroup: string, ageStr: string, level: number, count: number, kind: "language" | "literature"): string {
+  const levelDescription = difficultyForYear(yearGroup, level);
+  const scope = englishCurriculumScope(yearGroup, kind);
+  const focusBlock = kind === "literature"
+    ? `LITERATURE FOCUS:
+- The topic string contains the set text after "English Literature:" (e.g. "English Literature: Macbeth — Themes"). Build every question around THAT text.
+- Use accurate, well-known quotations only — never invent quotations or events.
+- Mix: theme analysis, character motivation, quote unpacking, writer's methods (e.g. dramatic irony, soliloquy, pathetic fallacy), and brief context (AO3) where genuinely relevant.
+- For multiple_choice: distractors should be plausible misreadings (common GCSE student mistakes).
+- For text_input: ask for a single technique name, character name, theme word, or short quote keyword.`
+    : `LANGUAGE FOCUS:
+- For inference questions, include a SHORT (1-3 sentence) extract inside the questionText itself, then ask what is implied / what method is used / what effect is created.
+- Mix: technique identification (metaphor / personification / sibilance / asyndetic listing / semantic field / juxtaposition / etc.), structural feature identification (cyclical / shift / in medias res / zoom), inference from extracts, and writer's-method evaluation.
+- For text_input: ask for the technique name as a single word/phrase.`;
+
+  return `${SAFETY_GUARD}
+
+Generate exactly ${count} English study questions for a UK student studying: "${topic}"
+Student profile: ${yearGroup.toUpperCase()} (${ageStr})
+Curriculum scope: ${scope}
+Difficulty: ${levelDescription}
+
+QUESTION DESIGN:
+- This is ENGLISH, NOT science. NEVER ask about atoms, forces, equations, cells, or any STEM topic.
+- Make the student READ CLOSELY and INFER — not memorise.
+- Mix question TYPES: about 70% multiple-choice ("type": "multiple_choice"), 30% short-answer ("type": "text_input" — single word or short technique name).
+- Wrong distractors should be plausible misreadings — the kind of mistake a real student would make.
+- The explanation should be a model GCSE-style mini-paragraph showing WHY (point + evidence + effect on reader).
+
+${focusBlock}
+
+ACCURACY (CRITICAL):
+Step 1: Write the question (with embedded extract or quote where useful) and either 4 options or expected answer.
+Step 2: Identify the answer that an examiner would mark correct.
+Step 3a (multiple_choice): Set "correctIndex" to the index (0-3) of the correct option.
+Step 3b (text_input): Provide "correctAnswer" (the canonical answer) and "acceptableAnswers" (1-4 case-insensitive variants — e.g. "metaphor", "a metaphor", "metaphorical").
+Step 4: VERIFY — re-read your chosen answer against your question. Fix BEFORE outputting.
+
+DO NOT include any "diagram" field — set it to null. English questions never use diagrams.
+
+OUTPUT — return ONLY valid JSON, no other text:
+{
+  "questions": [
+    {
+      "id": "q_${Date.now()}_0",
+      "topic": "${topic}",
+      "type": "multiple_choice",
+      "questionText": "...",
+      "options": ["A", "B", "C", "D"],
+      "correctIndex": 0,
+      "correctAnswer": null,
+      "acceptableAnswers": null,
+      "explanation": "Mini PEE-style WHY explanation",
+      "difficulty": ${level},
+      "diagram": null
+    }
+  ]
+}
+
+For text_input questions, set "options" to [], "correctIndex" to -1, fill in "correctAnswer" and "acceptableAnswers".
+Generate exactly ${count} questions, increment id suffix sequentially.`;
+}
+
 router.post("/questions/generate", async (req, res): Promise<void> => {
   const user = await getUserFromRequest(req as Parameters<typeof getUserFromRequest>[0]);
   if (!user) {
@@ -46,7 +124,10 @@ router.post("/questions/generate", async (req, res): Promise<void> => {
   const levelDescription = difficultyForYear(yearGroup, level);
   const curriculumScope = curriculumScopeForYear(yearGroup);
 
-  const prompt = `${SAFETY_GUARD}
+  const englishKind = isEnglishTopic(topic);
+  const prompt = englishKind
+    ? buildEnglishPrompt(topic, yearGroup, ageStr, level, count, englishKind)
+    : `${SAFETY_GUARD}
 
 Generate exactly ${count} STEM puzzle questions for a UK student studying: "${topic}"
 Student profile: ${yearGroup.toUpperCase()} (${ageStr})

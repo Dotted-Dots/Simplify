@@ -1,4 +1,5 @@
 import { pgTable, text, serial, integer, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -13,6 +14,7 @@ export const usersTable = pgTable("users", {
   streak: integer("streak").notNull().default(0),
   age: integer("age"),
   yearGroup: text("year_group").notNull().default("year10"),
+  completedTopics: text("completed_topics").array().notNull().default(sql`ARRAY[]::text[]`),
   lastStreakDate: timestamp("last_streak_date", { withTimezone: true }),
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
