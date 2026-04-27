@@ -169,7 +169,28 @@ export default function Dashboard() {
       </div>
 
       {/* Header */}
-      <header className="sticky top-0 z-20 px-5 pt-6 pb-4" style={{ background: "rgba(26,26,27,0.85)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
+      <header className="sticky top-0 z-20 px-5 pt-5 pb-4" style={{ background: "rgba(26,26,27,0.85)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
+        {/* Simplify wordmark — centered */}
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="flex justify-center mb-4"
+        >
+          <h1
+            className="logo-script text-3xl"
+            style={{
+              background: "linear-gradient(135deg, hsl(270 80% 75%), hsl(191 85% 65%), hsl(320 80% 70%))",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              filter: "drop-shadow(0 2px 12px rgba(168,85,247,0.35))",
+            }}
+            data-testid="brand-simplify"
+          >
+            Simplify
+          </h1>
+        </motion.div>
+
         <div className="flex items-center justify-between mb-4">
           <div>
             <p className="text-[10px] font-semibold tracking-widest mb-0.5" style={{ color: "hsl(240 5% 50%)" }}>
